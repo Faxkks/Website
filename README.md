@@ -14,6 +14,9 @@ Monaco (3,337 km) und Bahrain (5,412 km). Streckenlänge, Fahrzeuggröße und
 Umgebung sind daran angepasst. Das Spiel ist stumm und unterstützt Touch,
 Tastatur und Controller.
 
+Die Streckenkarte und Kurvenpositionen sind schematisch angenähert, nicht
+vermessene 1:1-Streckenkopien.
+
 Für die lokale Vorschau starte einen Server:
 
 ```bash
