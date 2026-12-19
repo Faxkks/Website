@@ -7,6 +7,7 @@ Die Startseite ist eine Bibliothek, von der aus du die Spiele öffnest.
 - Bibliothek: https://faxkks.github.io/Website/
 - Zombie-Alarm: https://faxkks.github.io/Website/zombie.html
 - Zahlenraten: https://faxkks.github.io/Website/zahlenraten.html
+- Turbo-Rennstrecke 3D: https://faxkks.github.io/Website/renngame.html
 
 Für die lokale Vorschau starte einen Server:
 

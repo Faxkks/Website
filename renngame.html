@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111827" />
+    <meta
+      name="description"
+      content="Ein 3D-Arcade-Rennspiel für Touch, Tastatur und Controller."
+    />
+    <link rel="icon" href="data:," />
+    <title>Turbo-Rennstrecke 3D | Meine Spiele</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        color: #f8fafc;
+        background: #111827;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-tap-highlight-color: transparent;
+        --lime: #bef264;
+        --panel: #151f2f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        min-height: 100svh;
+        margin: 0;
+        padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+          max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        background:
+          radial-gradient(ellipse at 50% 0%, #24344a 0, transparent 56%),
+          #111827;
+      }
+
+      button,
+      a {
+        font: inherit;
+      }
+
+      .racer {
+        width: min(100%, 1120px);
+        margin: 0 auto;
+      }
+
+      .topbar,
+      .actions,
+      .hud,
+      .race-meta {
+        display: flex;
+        align-items: center;
+      }
+
+      .topbar {
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+
+      .topbar a {
+        color: #dbeafe;
+        text-decoration: none;
+      }
+
+      h1 {
+        margin: 0;
+        color: var(--lime);
+        font-size: clamp(1.1rem, 3.7vw, 1.8rem);
+        letter-spacing: 0.04em;
+        text-align: center;
+      }
+
+      .actions {
+        gap: 8px;
+      }
+
+      .hud {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px 18px;
+        min-height: 54px;
+        padding: 8px 12px;
+        border: 1px solid #334155;
+        border-bottom: 0;
+        border-radius: 14px 14px 0 0;
+        background: var(--panel);
+      }
+
+      .hud-item {
+        display: grid;
+        gap: 1px;
+      }
+
+      .hud-label {
+        color: #9fb0c6;
+        font-size: 0.66rem;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .hud-value {
+        font-size: clamp(0.95rem, 3vw, 1.3rem);
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+      }
+
+      #speed {
+        color: var(--lime);
+      }
+
+      #boost {
+        color: #67e8f9;
+      }
+
+      .track-frame {
+        position: relative;
+        overflow: hidden;
+        min-height: 260px;
+        border: 1px solid #334155;
+        background: #80b8e3;
+        box-shadow: 0 20px 60px #0007;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: min(64svh, 650px);
+        min-height: 260px;
+        touch-action: none;
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        overflow: auto;
+        padding: 18px;
+        background: #0b1220b8;
+        text-align: center;
+        backdrop-filter: blur(5px);
+      }
+
+      .overlay[hidden] {
+        display: none;
+      }
+
+      .dialog {
+        width: min(100%, 480px);
+        padding: clamp(18px, 4vw, 32px);
+        border: 1px solid #53677f;
+        border-radius: 20px;
+        background: #151f2ff0;
+        box-shadow: 0 16px 48px #0008;
+      }
+
+      .dialog h2 {
+        margin: 0 0 10px;
+        color: var(--lime);
+        font-size: clamp(1.7rem, 6vw, 2.7rem);
+      }
+
+      .dialog p {
+        margin: 8px 0;
+        color: #dbeafe;
+        line-height: 1.55;
+      }
+
+      .primary,
+      .secondary,
+      .touch-controls button {
+        min-height: 46px;
+        border: 1px solid #657b93;
+        border-radius: 12px;
+        color: #f8fafc;
+        background: #29394e;
+        font-weight: 750;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .primary {
+        min-width: 190px;
+        margin-top: 12px;
+        padding: 12px 20px;
+        border-color: var(--lime);
+        color: #17220d;
+        background: var(--lime);
+      }
+
+      .secondary {
+        padding: 8px 13px;
+        touch-action: manipulation;
+      }
+
+      .controls-hint {
+        margin: 10px 0 8px;
+        color: #cfdae8;
+        font-size: 0.9rem;
+        line-height: 1.45;
+        text-align: center;
+      }
+
+      #controller-status {
+        min-height: 1.3em;
+        margin: 0 0 4px;
+        color: #9fb0c6;
+        font-size: 0.82rem;
+        text-align: center;
+      }
+
+      .touch-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: min(100%, 540px);
+        margin: 8px auto 0;
+      }
+
+      .steering {
+        display: flex;
+        gap: 10px;
+      }
+
+      .touch-controls button {
+        min-width: 60px;
+        min-height: 58px;
+        padding: 10px 14px;
+        font-size: 1.25rem;
+      }
+
+      .touch-controls .gas {
+        min-width: 92px;
+        border-color: #84cc16;
+        color: #17220d;
+        background: #a3e635;
+        font-size: 0.9rem;
+      }
+
+      .touch-controls .brake {
+        border-color: #f87171;
+        background: #7f1d1d;
+        font-size: 0.9rem;
+      }
+
+      .touch-controls .boost-button {
+        min-width: 72px;
+        border-color: #22d3ee;
+        background: #155e75;
+        font-size: 0.85rem;
+      }
+
+      button:active,
+      button.pressed {
+        filter: brightness(1.28);
+        transform: scale(0.96);
+      }
+
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid white;
+        outline-offset: 3px;
+      }
+
+      .unsupported {
+        color: #fecaca !important;
+      }
+
+      .racer:fullscreen {
+        position: fixed;
+        z-index: 9999;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+        gap: 4px;
+        width: 100vw;
+        height: 100vh;
+        height: 100svh;
+        max-width: none;
+        margin: 0;
+        overflow: hidden;
+        padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+          max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        background: #111827;
+      }
+
+      .racer:fullscreen .topbar {
+        margin: 0;
+      }
+
+      .racer:fullscreen .hud {
+        min-height: 42px;
+        padding: 4px 10px;
+      }
+
+      .racer:fullscreen .track-frame,
+      .racer:fullscreen canvas {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+      }
+
+      .racer:fullscreen .controls-hint {
+        display: none;
+      }
+
+      .racer:fullscreen #controller-status {
+        min-height: 0;
+        margin: 0;
+        font-size: 0.74rem;
+      }
+
+      .racer:fullscreen .touch-controls {
+        margin-top: 0;
+      }
+
+      @media (max-width: 560px) {
+        body {
+          padding-right: 8px;
+          padding-left: 8px;
+        }
+
+        .topbar {
+          gap: 6px;
+        }
+
+        .topbar a {
+          white-space: nowrap;
+          font-size: 0.88rem;
+        }
+
+        .actions {
+          gap: 5px;
+        }
+
+        .secondary {
+          padding: 8px;
+          font-size: 0.82rem;
+        }
+
+        .hud {
+          gap: 6px 12px;
+        }
+
+        canvas {
+          height: 54svh;
+        }
+
+        .touch-controls {
+          gap: 6px;
+        }
+
+        .steering {
+          gap: 6px;
+        }
+
+        .touch-controls button {
+          min-width: 48px;
+          min-height: 52px;
+          padding: 8px 10px;
+        }
+
+        .touch-controls .gas {
+          min-width: 70px;
+          padding: 8px;
+        }
+
+        .touch-controls .boost-button {
+          min-width: 58px;
+          padding: 8px;
+        }
+      }
+
+      @media (max-height: 520px) {
+        canvas {
+          height: 52svh;
+          min-height: 180px;
+        }
+
+        .racer:fullscreen .touch-controls button {
+          min-height: 42px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="racer" id="racer">
+      <header class="topbar">
+        <a href="index.html">← Spiele</a>
+        <h1>TURBO-RENNSTRECKE 3D</h1>
+        <div class="actions">
+          <button id="pause" class="secondary" type="button">Pause</button>
+          <button id="fullscreen" class="secondary" type="button">Vollbild</button>
+        </div>
+      </header>
+
+      <section class="hud" aria-label="Rennstand">
+        <div class="hud-item">
+          <span class="hud-label">Geschwindigkeit</span>
+          <span id="speed" class="hud-value">0 km/h</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Runde</span>
+          <span id="lap" class="hud-value">1 / 3</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Position</span>
+          <span id="position" class="hud-value">1 / 5</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Zeit</span>
+          <span id="time" class="hud-value">00:00.0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Turbo</span>
+          <span id="boost" class="hud-value">100%</span>
+        </div>
+      </section>
+
+      <section class="track-frame" aria-label="3D-Rennstrecke">
+        <canvas id="race-canvas" aria-label="3D-Rennstrecke"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="dialog">
+            <h2 id="overlay-title">Startklar?</h2>
+            <p id="overlay-copy">
+              Fahre drei Runden, überhole die Konkurrenz und bleib auf der
+              Strecke.
+            </p>
+            <p>
+              Steuerung: A/D oder Pfeile. Gas: W / ↑. Bremse: S / ↓. Turbo:
+              Leertaste.
+            </p>
+            <p>Tablet: Touch-Tasten. Controller: linker Stick, R2/L2 und A.</p>
+            <button id="start" class="primary" type="button">Rennen starten</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="controls-hint">
+        Lenken: A/D oder ←/→ · Gas: W oder ↑ · Bremse: S oder ↓ · Turbo: Leertaste
+        oder A · Start/Spielpause: Controller-Start
+      </p>
+      <p id="controller-status" aria-live="polite">
+        Touch, Tastatur und Controller werden unterstützt.
+      </p>
+
+      <section class="touch-controls" aria-label="Touch-Steuerung">
+        <div class="steering">
+          <button data-control="left" type="button" aria-label="Nach links lenken">◀</button>
+          <button data-control="right" type="button" aria-label="Nach rechts lenken">▶</button>
+        </div>
+        <button class="brake" data-control="brake" type="button">BREMSEN</button>
+        <button class="boost-button" data-control="boost" type="button">TURBO</button>
+        <button class="gas" data-control="gas" type="button">GAS</button>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const canvas = document.querySelector("#race-canvas");
+        const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+        const overlay = document.querySelector("#overlay");
+        const overlayTitle = document.querySelector("#overlay-title");
+        const overlayCopy = document.querySelector("#overlay-copy");
+        const startButton = document.querySelector("#start");
+        const pauseButton = document.querySelector("#pause");
+        const fullscreenButton = document.querySelector("#fullscreen");
+        const controllerStatus = document.querySelector("#controller-status");
+        const ui = {
+          speed: document.querySelector("#speed"),
+          lap: document.querySelector("#lap"),
+          position: document.querySelector("#position"),
+          time: document.querySelector("#time"),
+          boost: document.querySelector("#boost"),
+        };
+
+        if (!gl) {
+          overlayTitle.textContent = "3D nicht verfügbar";
+          overlayCopy.textContent =
+            "Dieser Browser unterstützt WebGL nicht. Öffne das Spiel in einem aktuellen Browser.";
+          overlayCopy.classList.add("unsupported");
+          startButton.disabled = true;
+          return;
+        }
+
+        const VERTEX_SHADER = `
+          attribute vec3 aPosition;
+          attribute vec3 aColor;
+          uniform mat4 uViewProjection;
+          varying vec3 vColor;
+          void main() {
+            vColor = aColor;
+            gl_Position = uViewProjection * vec4(aPosition, 1.0);
+          }
+        `;
+        const FRAGMENT_SHADER = `
+          precision mediump float;
+          varying vec3 vColor;
+          void main() {
+            gl_FragColor = vec4(vColor, 1.0);
+          }
+        `;
+
+        function compileShader(type, source) {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, source);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            const message = gl.getShaderInfoLog(shader);
+            gl.deleteShader(shader);
+            throw new Error(message || "Shader konnte nicht kompiliert werden.");
+          }
+          return shader;
+        }
+
+        let program;
+        try {
+          const vertexShader = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER);
+          const fragmentShader = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+          program = gl.createProgram();
+          gl.attachShader(program, vertexShader);
+          gl.attachShader(program, fragmentShader);
+          gl.linkProgram(program);
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            throw new Error(gl.getProgramInfoLog(program) || "3D-Programm konnte nicht gestartet werden.");
+          }
+        } catch (error) {
+          overlayTitle.textContent = "3D konnte nicht gestartet werden";
+          overlayCopy.textContent = error.message;
+          overlayCopy.classList.add("unsupported");
+          startButton.disabled = true;
+          return;
+        }
+
+        gl.useProgram(program);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.clearColor(0.48, 0.69, 0.84, 1);
+
+        const positionLocation = gl.getAttribLocation(program, "aPosition");
+        const colorLocation = gl.getAttribLocation(program, "aColor");
+        const viewProjectionLocation = gl.getUniformLocation(program, "uViewProjection");
+        const worldBuffer = gl.createBuffer();
+        const dynamicBuffer = gl.createBuffer();
+        const gameLength = Math.PI * 2;
+        const startAngle = -Math.PI / 2;
+        const radiusX = 68;
+        const radiusZ = 100;
+        const roadHalfWidth = 10;
+        const trackSegments = 192;
+        const lapsToWin = 3;
+        const averageTrackRadius = 84;
+        const keys = new Set();
+        const touch = { left: false, right: false, gas: false, brake: false, boost: false };
+        const player = { progress: 0, lane: 0, speed: 0, boost: 100 };
+        const opponents = [
+          { progress: -8, lane: -4.8, speed: 43.5, color: [0.18, 0.54, 0.96] },
+          { progress: -15, lane: 4.8, speed: 46.5, color: [0.98, 0.69, 0.15] },
+          { progress: -22, lane: -1.6, speed: 45.2, color: [0.85, 0.25, 0.29] },
+          { progress: -29, lane: 1.8, speed: 48, color: [0.67, 0.73, 0.82] },
+        ];
+        let phase = "ready";
+        let raceTime = 0;
+        let lastFrame = 0;
+        let previousStart = false;
+        let previousBoost = false;
+        let viewportWidth = 0;
+        let viewportHeight = 0;
+        let deviceScale = 1;
+
+        function vectorLength(vector) {
+          return Math.hypot(vector[0], vector[1], vector[2]);
+        }
+
+        function normalize(vector) {
+          const length = vectorLength(vector) || 1;
+          return vector.map((value) => value / length);
+        }
+
+        function dot(a, b) {
+          return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        }
+
+        function cross(a, b) {
+          return [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+          ];
+        }
+
+        function multiplyMatrices(a, b) {
+          const result = new Float32Array(16);
+          for (let column = 0; column < 4; column += 1) {
+            for (let row = 0; row < 4; row += 1) {
+              for (let index = 0; index < 4; index += 1) {
+                result[column * 4 + row] += a[index * 4 + row] * b[column * 4 + index];
+              }
+            }
+          }
+          return result;
+        }
+
+        function perspective(fieldOfView, aspect, near, far) {
+          const f = 1 / Math.tan(fieldOfView / 2);
+          const range = 1 / (near - far);
+          return new Float32Array([
+            f / aspect, 0, 0, 0,
+            0, f, 0, 0,
+            0, 0, (near + far) * range, -1,
+            0, 0, near * far * 2 * range, 0,
+          ]);
+        }
+
+        function lookAt(eye, target, up) {
+          const z = normalize([eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]]);
+          const x = normalize(cross(up, z));
+          const y = cross(z, x);
+          return new Float32Array([
+            x[0], y[0], z[0], 0,
+            x[1], y[1], z[1], 0,
+            x[2], y[2], z[2], 0,
+            -dot(x, eye), -dot(y, eye), -dot(z, eye), 1,
+          ]);
+        }
+
+        function createMesh() {
+          return [];
+        }
+
+        function addTriangle(mesh, a, b, c, color) {
+          const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+          const ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+          const normal = normalize(cross(ab, ac));
+          const light = normalize([0.38, 0.86, 0.34]);
+          const brightness = 0.72 + Math.max(0, dot(normal, light)) * 0.28;
+          for (const point of [a, b, c]) {
+            mesh.push(point[0], point[1], point[2]);
+            mesh.push(color[0] * brightness, color[1] * brightness, color[2] * brightness);
+          }
+        }
+
+        function addQuad(mesh, a, b, c, d, color) {
+          addTriangle(mesh, a, b, c, color);
+          addTriangle(mesh, a, c, d, color);
+        }
+
+        function trackPoint(progress, lane = 0) {
+          const angle = startAngle + progress;
+          const x = radiusX * Math.cos(angle);
+          const z = radiusZ * Math.sin(angle);
+          const tangent = normalize([-radiusX * Math.sin(angle), 0, radiusZ * Math.cos(angle)]);
+          const right = [tangent[2], 0, -tangent[0]];
+          return {
+            x: x + right[0] * lane,
+            y: 0,
+            z: z + right[2] * lane,
+            tangent,
+            yaw: Math.atan2(tangent[0], tangent[2]),
+          };
+        }
+
+        function pointAt(point, x, y, z, yaw) {
+          const rightX = Math.cos(yaw);
+          const rightZ = -Math.sin(yaw);
+          const forwardX = Math.sin(yaw);
+          const forwardZ = Math.cos(yaw);
+          return [
+            point.x + x * rightX + z * forwardX,
+            point.y + y,
+            point.z + x * rightZ + z * forwardZ,
+          ];
+        }
+
+        function addBox(mesh, center, size, color, yaw = 0) {
+          const [width, height, length] = size;
+          const points = [
+            [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+            [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
+          ].map(([x, y, z]) => pointAt(center, x * width / 2, y * height / 2, z * length / 2, yaw));
+          const faces = [
+            [0, 1, 2, 3], [4, 7, 6, 5], [0, 3, 7, 4],
+            [1, 5, 6, 2], [3, 2, 6, 7], [0, 4, 5, 1],
+          ];
+          for (const [a, b, c, d] of faces) {
+            addQuad(mesh, points[a], points[b], points[c], points[d], color);
+          }
+        }
+
+        function addCone(mesh, x, y, z, radius, height, color, sides = 8) {
+          const top = [x, y + height, z];
+          for (let side = 0; side < sides; side += 1) {
+            const a = (side / sides) * Math.PI * 2;
+            const b = ((side + 1) / sides) * Math.PI * 2;
+            const first = [x + Math.cos(a) * radius, y, z + Math.sin(a) * radius];
+            const second = [x + Math.cos(b) * radius, y, z + Math.sin(b) * radius];
+            addTriangle(mesh, first, second, top, color);
+          }
+        }
+
+        function buildWorld() {
+          const mesh = createMesh();
+          addQuad(
+            mesh,
+            [-260, -1, -260],
+            [260, -1, -260],
+            [260, -1, 260],
+            [-260, -1, 260],
+            [0.17, 0.36, 0.22],
+          );
+
+          for (let segment = 0; segment < trackSegments; segment += 1) {
+            const current = (segment / trackSegments) * gameLength;
+            const next = ((segment + 1) / trackSegments) * gameLength;
+            const left = trackPoint(current, -roadHalfWidth);
+            const right = trackPoint(current, roadHalfWidth);
+            const nextLeft = trackPoint(next, -roadHalfWidth);
+            const nextRight = trackPoint(next, roadHalfWidth);
+
+            addQuad(
+              mesh,
+              [left.x, 0.04, left.z],
+              [right.x, 0.04, right.z],
+              [nextRight.x, 0.04, nextRight.z],
+              [nextLeft.x, 0.04, nextLeft.z],
+              segment % 2 ? [0.17, 0.19, 0.22] : [0.19, 0.21, 0.24],
+            );
+
+            const stripeColor = Math.floor(segment / 3) % 2 ? [0.93, 0.94, 0.9] : [0.84, 0.15, 0.2];
+            for (const side of [-1, 1]) {
+              const edgeInner = trackPoint(current, side * (roadHalfWidth - 0.65));
+              const edgeOuter = trackPoint(current, side * (roadHalfWidth + 0.65));
+              const nextInner = trackPoint(next, side * (roadHalfWidth - 0.65));
+              const nextOuter = trackPoint(next, side * (roadHalfWidth + 0.65));
+              addQuad(
+                mesh,
+                [edgeInner.x, 0.07, edgeInner.z],
+                [edgeOuter.x, 0.07, edgeOuter.z],
+                [nextOuter.x, 0.07, nextOuter.z],
+                [nextInner.x, 0.07, nextInner.z],
+                stripeColor,
+              );
+            }
+
+            if (segment % 8 < 4) {
+              const center = trackPoint(current, 0);
+              const nextCenter = trackPoint(next, 0);
+              const leftLine = trackPoint(current, -0.13);
+              const rightLine = trackPoint(current, 0.13);
+              const nextLeftLine = trackPoint(next, -0.13);
+              const nextRightLine = trackPoint(next, 0.13);
+              addQuad(
+                mesh,
+                [leftLine.x, 0.075, leftLine.z],
+                [rightLine.x, 0.075, rightLine.z],
+                [nextRightLine.x, 0.075, nextRightLine.z],
+                [nextLeftLine.x, 0.075, nextLeftLine.z],
+                [0.8, 0.82, 0.78],
+              );
+              if (segment === 0) {
+                addBox(mesh, [center.x, 0.12, center.z], [0.6, 0.12, 2], [0.97, 0.97, 0.91], center.yaw);
+              }
+            }
+
+            if (segment % 3 === 0) {
+              const barrierColor = Math.floor(segment / 3) % 2 ? [0.88, 0.91, 0.93] : [0.85, 0.12, 0.16];
+              for (const side of [-1, 1]) {
+                const rail = trackPoint(current, side * 12.2);
+                addBox(mesh, [rail.x, 0.58, rail.z], [0.65, 0.8, 3.6], barrierColor, rail.yaw);
+              }
+            }
+          }
+
+          for (let index = 0; index < 56; index += 1) {
+            const progress = (index / 56) * gameLength;
+            for (const side of [-1, 1]) {
+              const point = trackPoint(progress, side * (15 + (index % 3) * 2.3));
+              addBox(mesh, [point.x, 1.1, point.z], [0.55, 2.2, 0.55], [0.36, 0.22, 0.12], point.yaw);
+              const leafColor = index % 4 === 0 ? [0.16, 0.42, 0.22] : [0.2, 0.49, 0.24];
+              addCone(mesh, point.x, 2.1, point.z, 2.2 + (index % 3) * 0.35, 5.3, leafColor, 7);
+              addCone(mesh, point.x, 5.1, point.z, 1.6, 4.5, [0.26, 0.55, 0.27], 7);
+            }
+          }
+
+          for (let index = 0; index < 15; index += 1) {
+            const x = -155 + index * 23;
+            const z = index % 2 ? -160 : 158;
+            addCone(mesh, x, -1, z, 15 + (index % 3) * 4, 22 + (index % 4) * 7, [0.25, 0.36, 0.44], 7);
+          }
+
+          return new Float32Array(mesh);
+        }
+
+        function addCar(mesh, car, color, isPlayer = false) {
+          const point = trackPoint(car.progress, car.lane);
+          const baseY = 0.1 + (isPlayer ? Math.sin(raceTime * 18) * 0.035 : 0);
+          const center = { x: point.x, y: baseY, z: point.z };
+          addBox(mesh, center, [2.05, 0.68, 4.2], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.6, z: point.z }, [1.45, 0.64, 1.95], [0.1, 0.17, 0.23], point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.94, z: point.z - 0.07 }, [1.15, 0.08, 1.45], color, point.yaw);
+
+          for (const side of [-1, 1]) {
+            for (const frontBack of [-1, 1]) {
+              const wheel = pointAt(center, side * 1.02, 0.04, frontBack * 1.27, point.yaw);
+              addBox(mesh, { x: wheel[0], y: wheel[1], z: wheel[2] }, [0.38, 0.58, 0.78], [0.035, 0.04, 0.05], point.yaw);
+            }
+          }
+
+          const headlightColor = [1, 0.91, 0.63];
+          for (const side of [-1, 1]) {
+            const light = pointAt(center, side * 0.7, 0.13, 2.13, point.yaw);
+            addBox(mesh, { x: light[0], y: light[1], z: light[2] }, [0.34, 0.18, 0.08], headlightColor, point.yaw);
+          }
+        }
+
+        const worldVertices = buildWorld();
+        gl.bindBuffer(gl.ARRAY_BUFFER, worldBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, worldVertices, gl.STATIC_DRAW);
+
+        function bindMeshBuffer(buffer, vertices, usage) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          if (vertices) gl.bufferData(gl.ARRAY_BUFFER, vertices, usage);
+          gl.enableVertexAttribArray(positionLocation);
+          gl.enableVertexAttribArray(colorLocation);
+          gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 24, 0);
+          gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 24, 12);
+        }
+
+        function resizeCanvas() {
+          const rect = canvas.getBoundingClientRect();
+          deviceScale = Math.min(window.devicePixelRatio || 1, 2);
+          viewportWidth = Math.max(1, Math.round(rect.width * deviceScale));
+          viewportHeight = Math.max(1, Math.round(rect.height * deviceScale));
+          if (canvas.width !== viewportWidth || canvas.height !== viewportHeight) {
+            canvas.width = viewportWidth;
+            canvas.height = viewportHeight;
+          }
+          gl.viewport(0, 0, viewportWidth, viewportHeight);
+        }
+
+        function formatTime(seconds) {
+          const minutes = Math.floor(seconds / 60);
+          const remaining = seconds % 60;
+          return `${String(minutes).padStart(2, "0")}:${remaining.toFixed(1).padStart(4, "0")}`;
+        }
+
+        function setOverlay(title, copy, buttonText) {
+          overlayTitle.textContent = title;
+          overlayCopy.textContent = copy;
+          startButton.textContent = buttonText;
+          overlay.hidden = false;
+        }
+
+        function startRace() {
+          player.progress = 0;
+          player.lane = 0;
+          player.speed = 0;
+          player.boost = 100;
+          raceTime = 0;
+          opponents.forEach((opponent, index) => {
+            opponent.progress = -(index + 1) * 0.085;
+            opponent.lane = [-4.8, 4.8, -1.6, 1.8][index];
+          });
+          phase = "running";
+          overlay.hidden = true;
+          pauseButton.textContent = "Pause";
+          startButton.blur();
+        }
+
+        function pauseRace() {
+          if (phase === "running") {
+            phase = "paused";
+            setOverlay("Pause", "Rennen angehalten. Bereit weiterzufahren?", "Weiterfahren");
+            pauseButton.textContent = "Weiter";
+          } else if (phase === "paused") {
+            phase = "running";
+            overlay.hidden = true;
+            pauseButton.textContent = "Pause";
+          }
+        }
+
+        function getGamepadInput() {
+          const result = { steer: 0, gas: 0, brake: 0, boost: false, start: false };
+          if (!navigator.getGamepads) return result;
+          const gamepad = Array.from(navigator.getGamepads()).find(Boolean);
+          if (!gamepad) return result;
+
+          const axis = gamepad.axes[0] || 0;
+          result.steer = Math.abs(axis) > 0.16 ? axis : 0;
+          result.steer += Number(Boolean(gamepad.buttons[15]?.pressed)) - Number(Boolean(gamepad.buttons[14]?.pressed));
+          const gasButton = gamepad.buttons[7];
+          const brakeButton = gamepad.buttons[6];
+          result.gas = Math.max(result.gas, gasButton?.value || (gasButton?.pressed ? 1 : 0));
+          result.brake = Math.max(result.brake, brakeButton?.value || (brakeButton?.pressed ? 1 : 0));
+          result.boost = Boolean(gamepad.buttons[0]?.pressed);
+          result.start = Boolean(gamepad.buttons[9]?.pressed);
+          controllerStatus.textContent = `Controller verbunden: ${gamepad.id}`;
+          return result;
+        }
+
+        function racePosition() {
+          const racers = [player, ...opponents].slice().sort((a, b) => b.progress - a.progress);
+          return racers.indexOf(player) + 1;
+        }
+
+        function updateHud() {
+          ui.speed.textContent = `${Math.round(player.speed * 3.6)} km/h`;
+          ui.lap.textContent = `${Math.min(lapsToWin, Math.floor(player.progress / gameLength) + 1)} / ${lapsToWin}`;
+          ui.position.textContent = `${racePosition()} / ${opponents.length + 1}`;
+          ui.time.textContent = formatTime(raceTime);
+          ui.boost.textContent = `${Math.round(player.boost)}%`;
+        }
+
+        function update(delta, gamepad) {
+          raceTime += delta;
+          const steer =
+            Number(keys.has("ArrowRight") || keys.has("d") || keys.has("D") || touch.right) -
+            Number(keys.has("ArrowLeft") || keys.has("a") || keys.has("A") || touch.left) +
+            gamepad.steer;
+          const throttle = Number(keys.has("ArrowUp") || keys.has("w") || keys.has("W") || touch.gas) || gamepad.gas;
+          const braking = Number(keys.has("ArrowDown") || keys.has("s") || keys.has("S") || touch.brake) || gamepad.brake;
+          const boosting = keys.has(" ") || keys.has("Shift") || touch.boost || gamepad.boost;
+          const boostActive = boosting && throttle > 0 && player.boost > 0;
+          const maximumSpeed = boostActive ? 59 : 51;
+
+          if (throttle > 0) player.speed += 27 * throttle * delta;
+          else player.speed -= 3.4 * delta;
+          if (braking > 0) player.speed -= 48 * braking * delta;
+          if (boostActive) {
+            player.speed += 16 * delta;
+            player.boost = Math.max(0, player.boost - 32 * delta);
+          } else {
+            player.boost = Math.min(100, player.boost + 8 * delta);
+          }
+
+          player.speed = Math.max(0, Math.min(maximumSpeed, player.speed));
+          player.lane += Math.max(-1, Math.min(1, steer)) * (2 + player.speed * 0.18) * delta;
+          player.lane = Math.max(-13, Math.min(13, player.lane));
+          if (Math.abs(player.lane) > roadHalfWidth - 0.7) {
+            player.speed = Math.max(0, player.speed - 18 * delta);
+            player.lane = Math.max(-12.2, Math.min(12.2, player.lane));
+          }
+          player.progress += (player.speed / averageTrackRadius) * delta;
+
+          for (const opponent of opponents) {
+            opponent.progress += (opponent.speed / averageTrackRadius) * delta;
+            const playerPosition = trackPoint(player.progress, player.lane);
+            const opponentPosition = trackPoint(opponent.progress, opponent.lane);
+            const distance = Math.hypot(
+              playerPosition.x - opponentPosition.x,
+              playerPosition.z - opponentPosition.z,
+            );
+            if (distance < 3.2 && player.speed > 5) {
+              player.speed *= 0.78;
+              player.lane = Math.max(
+                -12.2,
+                Math.min(12.2, player.lane + (player.lane < opponent.lane ? -1.4 : 1.4)),
+              );
+            }
+          }
+
+          if (player.progress >= lapsToWin * gameLength) {
+            player.progress = lapsToWin * gameLength;
+            phase = "finished";
+            const place = racePosition();
+            setOverlay(
+              place === 1 ? "Sieg!" : "Ziel erreicht!",
+              `Du bist auf Platz ${place} ins Ziel gefahren. Deine Zeit: ${formatTime(raceTime)}.`,
+              "Nochmal fahren",
+            );
+          }
+          updateHud();
+        }
+
+        function render(now) {
+          const current = trackPoint(player.progress, player.lane);
+          const forward = current.tangent;
+          const camera = [
+            current.x - forward[0] * 15,
+            7 + current.y,
+            current.z - forward[2] * 15,
+          ];
+          const target = [
+            current.x + forward[0] * 17,
+            1.1,
+            current.z + forward[2] * 17,
+          ];
+          const projection = perspective(
+            Math.PI / 3.15,
+            viewportWidth / viewportHeight,
+            0.1,
+            500,
+          );
+          const view = lookAt(camera, target, [0, 1, 0]);
+          gl.uniformMatrix4fv(viewProjectionLocation, false, multiplyMatrices(projection, view));
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          bindMeshBuffer(worldBuffer);
+          gl.drawArrays(gl.TRIANGLES, 0, worldVertices.length / 6);
+
+          const cars = createMesh();
+          opponents.forEach((opponent) => addCar(cars, opponent, opponent.color));
+          addCar(cars, player, [0.9, 0.12, 0.16], true);
+          bindMeshBuffer(dynamicBuffer, new Float32Array(cars), gl.DYNAMIC_DRAW);
+          gl.drawArrays(gl.TRIANGLES, 0, cars.length / 6);
+        }
+
+        function frame(now) {
+          resizeCanvas();
+          const delta = Math.min((now - lastFrame) / 1000 || 0, 0.04);
+          lastFrame = now;
+          const gamepad = getGamepadInput();
+          const startPressed = gamepad.start && !previousStart;
+          const boostPressed = gamepad.boost && !previousBoost;
+          if (startPressed) {
+            if (phase === "ready" || phase === "finished") startRace();
+            else pauseRace();
+          } else if (boostPressed && phase !== "running" && phase !== "paused") {
+            startRace();
+          }
+          previousStart = gamepad.start;
+          previousBoost = gamepad.boost;
+
+          if (phase === "running") update(delta, gamepad);
+          render(now);
+          requestAnimationFrame(frame);
+        }
+
+        function setTouchControl(button) {
+          const control = button.dataset.control;
+          let activePointer = null;
+          button.addEventListener("pointerdown", (event) => {
+            event.preventDefault();
+            activePointer = event.pointerId;
+            touch[control] = true;
+            button.classList.add("pressed");
+          });
+          const release = (event) => {
+            if (event.pointerId !== activePointer) return;
+            activePointer = null;
+            touch[control] = false;
+            button.classList.remove("pressed");
+          };
+          window.addEventListener("pointerup", release);
+          window.addEventListener("pointercancel", release);
+        }
+
+        document.querySelectorAll("[data-control]").forEach(setTouchControl);
+        startButton.addEventListener("click", () => {
+          if (phase === "paused") {
+            phase = "running";
+            overlay.hidden = true;
+            pauseButton.textContent = "Pause";
+          } else {
+            startRace();
+          }
+        });
+        pauseButton.addEventListener("click", () => {
+          if (phase === "running" || phase === "paused") pauseRace();
+          else if (phase === "ready") {
+            setOverlay("Noch kein Rennen", "Starte zuerst ein Rennen.", "Rennen starten");
+          }
+        });
+
+        window.addEventListener("keydown", (event) => {
+          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) {
+            event.preventDefault();
+          }
+          keys.add(event.key);
+          if (event.key === "Escape" || event.key.toLowerCase() === "p") {
+            if (phase === "running" || phase === "paused") pauseRace();
+          } else if (event.key === "Enter" && phase !== "running") {
+            if (phase === "paused") pauseRace();
+            else startRace();
+          }
+        });
+        window.addEventListener("keyup", (event) => keys.delete(event.key));
+        window.addEventListener("blur", () => {
+          keys.clear();
+          Object.keys(touch).forEach((key) => (touch[key] = false));
+        });
+        window.addEventListener("gamepadconnected", (event) => {
+          controllerStatus.textContent = `Controller verbunden: ${event.gamepad.id}`;
+        });
+        window.addEventListener("gamepaddisconnected", () => {
+          controllerStatus.textContent = "Controller getrennt. Touch und Tastatur funktionieren weiter.";
+        });
+        fullscreenButton.addEventListener("click", async () => {
+          const game = document.querySelector("#racer");
+          try {
+            if (!document.fullscreenElement) await game.requestFullscreen();
+            else await document.exitFullscreen();
+          } catch {
+            controllerStatus.textContent = "Vollbild wird von diesem Browser nicht unterstützt.";
+          }
+        });
+        document.addEventListener("fullscreenchange", () => {
+          fullscreenButton.textContent = document.fullscreenElement
+            ? "Vollbild beenden"
+            : "Vollbild";
+          resizeCanvas();
+        });
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+        updateHud();
+        requestAnimationFrame((now) => {
+          lastFrame = now;
+          frame(now);
+        });
+      })();
+    </script>
+  </body>
+</html>
