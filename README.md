@@ -14,7 +14,9 @@ Monaco (3,337 km) und Bahrain (5,412 km). Streckenlänge, Fahrzeuggröße und
 Umgebung sind daran angepasst. Die Fahrphysik berücksichtigt Lenkwinkel,
 Kurvengrip, Bremslast, Auslaufzonen und vorausliegende Kurvengrenzen. Das HUD
 zeigt Geschwindigkeit, Gang, Drehzahl und aktuellen Reifen-Grip an. Das Spiel ist
-stumm und unterstützt Touch, Tastatur und Controller.
+stumm und unterstützt Touch, Tastatur und Controller. Die Verfolgerkamera passt
+ihr Sichtfeld an das Tempo an; per „3D-Karte“ oder M wechselst du in eine
+räumliche Gesamtansicht der Strecke und zurück.
 
 Die Streckenkarte und Kurvenpositionen sind schematisch angenähert, nicht
 vermessene 1:1-Streckenkopien. Autos und Umgebung sind prozedural erstellte,

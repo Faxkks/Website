@@ -79,6 +79,12 @@
         gap: 8px;
       }
 
+      .view-toggle[aria-pressed="true"] {
+        border-color: var(--lime);
+        color: var(--lime);
+        background: #283b36;
+      }
+
       .hud {
         flex-wrap: wrap;
         justify-content: space-between;
@@ -527,6 +533,9 @@
         <h1>FORMEL-GP 3D</h1>
         <div class="actions">
           <button id="pause" class="secondary" type="button">Menü</button>
+          <button id="view-toggle" class="secondary view-toggle" type="button" aria-pressed="false">
+            3D-Karte
+          </button>
           <button id="fullscreen" class="secondary" type="button">Vollbild</button>
         </div>
       </header>
@@ -577,7 +586,7 @@
       <section class="track-frame" aria-label="3D-Rennstrecke">
         <canvas id="race-canvas" aria-label="3D-Rennstrecke"></canvas>
         <div class="track-map">
-          <span class="track-map-label">Streckenkarte · schematisch</span>
+          <span class="track-map-label">Streckenkarte</span>
           <canvas id="track-map" aria-label="Schematische Streckenkarte: grüner Start, gelbe nächste Kurve, rotes eigenes Auto, blaue Gegner"></canvas>
           <span id="track-map-next" class="track-map-next" aria-live="polite"></span>
         </div>
@@ -585,7 +594,8 @@
           <div class="dialog">
             <h2 id="overlay-title">Rennzentrale</h2>
             <p id="overlay-copy">
-              Wähle einen Modus und eine Strecke. Der Motor bleibt stumm.
+              Wähle Modus und Strecke. Mit „3D-Karte“ wechselst du während des Rennens
+              zwischen dynamischer Verfolgerkamera und Streckenübersicht.
             </p>
             <div id="menu-options" class="menu-options">
               <section class="choice-section" aria-labelledby="mode-title">
@@ -617,7 +627,7 @@
             </div>
             <p class="controls-hint">
               Lenken: A/D oder ←/→ · Gas: W oder ↑ · Bremse: S oder ↓ · Turbo: Leertaste.
-              Touch-Tasten und Controller werden ebenfalls unterstützt.
+              M schaltet die 3D-Karte um. Touch-Tasten und Controller werden unterstützt.
             </p>
             <button id="start" class="primary" type="button">Rennen starten</button>
           </div>
@@ -662,6 +672,7 @@
         const menuOptions = document.querySelector("#menu-options");
         const startButton = document.querySelector("#start");
         const pauseButton = document.querySelector("#pause");
+        const viewToggle = document.querySelector("#view-toggle");
         const fullscreenButton = document.querySelector("#fullscreen");
         const controllerStatus = document.querySelector("#controller-status");
         const modeCards = [...document.querySelectorAll("[data-mode]")];
@@ -698,7 +709,7 @@
           void main() {
             vColor = aColor;
             gl_Position = uViewProjection * vec4(aPosition, 1.0);
-            vFogDepth = gl_Position.z / gl_Position.w;
+            vFogDepth = gl_Position.w;
             vWorldPosition = aPosition;
           }
         `;
@@ -708,6 +719,7 @@
           varying float vFogDepth;
           varying vec3 vWorldPosition;
           uniform vec3 uFogColor;
+          uniform vec2 uFogRange;
           void main() {
             vec3 color = vColor;
             if (vWorldPosition.y > -0.02 && vWorldPosition.y < 0.25) {
@@ -719,7 +731,7 @@
               float laneLine = smoothstep(4.0, 5.0, abs(sin(vWorldPosition.x * 0.8)));
               color *= 0.985 + laneLine * 0.015;
             }
-            float fog = smoothstep(0.9982, 0.9997, vFogDepth);
+            float fog = smoothstep(uFogRange.x, uFogRange.y, vFogDepth);
             gl_FragColor = vec4(mix(color, uFogColor, fog), 1.0);
           }
         `;
@@ -764,6 +776,7 @@
         const colorLocation = gl.getAttribLocation(program, "aColor");
         const viewProjectionLocation = gl.getUniformLocation(program, "uViewProjection");
         const fogColorLocation = gl.getUniformLocation(program, "uFogColor");
+        const fogRangeLocation = gl.getUniformLocation(program, "uFogRange");
         const worldBuffer = gl.createBuffer();
         const dynamicBuffer = gl.createBuffer();
         const gameLength = Math.PI * 2;
@@ -895,7 +908,10 @@
         let viewportWidth = 0;
         let viewportHeight = 0;
         let deviceScale = 1;
+        let cameraLastFrame = 0;
         let smoothCamera = null;
+        let smoothTarget = null;
+        let overviewMode = false;
 
         function vectorLength(vector) {
           return Math.hypot(vector[0], vector[1], vector[2]);
@@ -1343,7 +1359,9 @@
               }
             }
             const mesh = createMesh();
-            for (const [a, b, c, color] of triangles) {
+            const triangleStride = Math.max(1, Math.ceil(triangles.length / 6000));
+            for (let index = 0; index < triangles.length; index += triangleStride) {
+              const [a, b, c, color] = triangles[index];
               addTriangle(mesh, a, b, c, color);
             }
             return new Float32Array(mesh);
@@ -1364,7 +1382,7 @@
               ]);
               publicAssetMesh = parsePublicAssetObj(objectText, materialText);
               controllerStatus.textContent =
-                `Öffentliches Ferrari-F1-75-Asset geladen (${publicAssetMesh.length / 18} Dreiecke).`;
+                `Öffentliches Ferrari-F1-75-Asset geladen (${publicAssetMesh.length / 18} optimierte Dreiecke).`;
             } catch (error) {
               publicAssetMesh = null;
               controllerStatus.textContent = "Öffentliches Fahrzeugmodell nicht geladen; eigenes Modell wird verwendet.";
@@ -1372,7 +1390,7 @@
           }
 
           function addPublicAssetCar(mesh, car, teamColor, isPlayer = false) {
-            if (!publicAssetMesh) return false;
+            if (!publicAssetMesh || !isPlayer) return false;
             const point = trackPoint(car.progress, car.lane);
             point.yaw += car.heading || 0;
             const baseY = 0.1 + (isPlayer ? Math.sin(raceTime * 18) * 0.035 : 0);
@@ -1665,8 +1683,8 @@
             for (let index = 0; index < 12; index += 1) {
               const side = index % 2 ? -1 : 1;
               const point = trackPoint((index / 12) * gameLength, side * (roadHalfWidth + 330));
-              addCone(mesh, point.x, -1, point.z, 190, 48 + (index % 3) * 8, scenery.distant, 24);
-              addCone(mesh, point.x + 120, -1, point.z + 60, 130, 32, scenery.ground, 20);
+              addCone(mesh, point.x, -1, point.z, 90, 42 + (index % 3) * 6, scenery.distant, 24);
+              addCone(mesh, point.x + 120, -1, point.z + 60, 65, 28, scenery.ground, 20);
             }
           }
 
@@ -2141,31 +2159,64 @@
           current.yaw += player.heading;
           const forward = [Math.sin(current.yaw), 0, Math.cos(current.yaw)];
           const speedRatio = Math.max(0, player.speed / 92);
-          const chaseDistance = 9.5 + speedRatio * 2.8;
-          const desiredCamera = [
-            current.x - forward[0] * chaseDistance,
-            4.8 + current.y + speedRatio * 0.15,
-            current.z - forward[2] * chaseDistance,
-          ];
+          let desiredCamera;
+          let target;
+          if (overviewMode) {
+            const points = trackSettings[selectedTrack].points;
+            const scale = trackSettings[selectedTrack].scale;
+            const xs = points.map(([x]) => x * scale);
+            const zs = points.map(([, z]) => z * scale);
+            const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+            const centerZ = (Math.min(...zs) + Math.max(...zs)) / 2;
+            const mapWidth = Math.max(...xs) - Math.min(...xs) + roadHalfWidth * 4;
+            const mapDepth = Math.max(...zs) - Math.min(...zs) + roadHalfWidth * 4;
+            const fieldOfView = Math.PI / 3.2;
+            const fitSize = Math.max(mapWidth / (viewportWidth / viewportHeight), mapDepth);
+            const cameraHeight = fitSize / (2 * Math.tan(fieldOfView / 2)) * 1.8;
+            desiredCamera = [
+              centerX + cameraHeight * 0.48,
+              cameraHeight,
+              centerZ + cameraHeight * 0.48,
+            ];
+            target = [centerX, 0, centerZ];
+          } else {
+            const chaseDistance = 9.5 + speedRatio * 2.8;
+            desiredCamera = [
+              current.x - forward[0] * chaseDistance,
+              4.8 + current.y + speedRatio * 0.15,
+              current.z - forward[2] * chaseDistance,
+            ];
+            target = [
+              current.x + forward[0] * 22,
+              1.35,
+              current.z + forward[2] * 22,
+            ];
+          }
           if (!smoothCamera) smoothCamera = desiredCamera.slice();
-          const cameraFollow = 1 - Math.pow(0.002, Math.min(0.04, (now - lastFrame) / 1000 || 0.016));
+          const cameraDelta = Math.min(0.04, Math.max(0, (now - cameraLastFrame) / 1000));
+          cameraLastFrame = now;
+          const cameraFollow = 1 - Math.pow(0.002, cameraDelta || 0.016);
           smoothCamera = smoothCamera.map((value, index) =>
             value + (desiredCamera[index] - value) * cameraFollow,
           );
+          if (!smoothTarget) smoothTarget = target.slice();
+          smoothTarget = smoothTarget.map((value, index) =>
+            value + (target[index] - value) * cameraFollow,
+          );
           const camera = smoothCamera;
-          const target = [
-            current.x + forward[0] * 22,
-            1.35,
-            current.z + forward[2] * 22,
-          ];
           const projection = perspective(
-            Math.PI / 3.55,
+            overviewMode ? Math.PI / 3.2 : Math.PI / 3.55 + speedRatio * 0.07,
             viewportWidth / viewportHeight,
             0.1,
             Math.max(1500, averageTrackRadius * 8),
           );
-          const view = lookAt(camera, target, [0, 1, 0]);
+          const view = lookAt(camera, smoothTarget, [0, 1, 0]);
           gl.uniformMatrix4fv(viewProjectionLocation, false, multiplyMatrices(projection, view));
+          gl.uniform2f(
+            fogRangeLocation,
+            overviewMode ? 2600 : 320,
+            overviewMode ? 6000 : 950,
+          );
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
           bindMeshBuffer(worldBuffer);
           gl.drawArrays(gl.TRIANGLES, 0, worldVertices.length / 6);
@@ -2223,7 +2274,14 @@
           window.addEventListener("pointercancel", release);
         }
 
+        function toggleOverview() {
+          overviewMode = !overviewMode;
+          viewToggle.setAttribute("aria-pressed", String(overviewMode));
+          viewToggle.textContent = overviewMode ? "Verfolgerkamera" : "3D-Karte";
+        }
+
         document.querySelectorAll("[data-control]").forEach(setTouchControl);
+        viewToggle.addEventListener("click", toggleOverview);
         modeCards.forEach((card) => {
           card.addEventListener("click", () => {
             raceMode = card.dataset.mode;
@@ -2264,7 +2322,9 @@
             event.preventDefault();
           }
           keys.add(event.key);
-          if (event.key === "Escape" || event.key.toLowerCase() === "p") {
+          if (event.key.toLowerCase() === "m" && !event.repeat) {
+            toggleOverview();
+          } else if (event.key === "Escape" || event.key.toLowerCase() === "p") {
             if (phase === "running" || phase === "paused") pauseRace();
           } else if (event.key === "Enter" && phase !== "running") {
             if (phase === "paused") pauseRace();
