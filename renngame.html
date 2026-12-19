@@ -514,7 +514,7 @@
         </div>
         <div class="hud-item">
           <span class="hud-label">Strecke</span>
-          <span id="track-name" class="hud-value">Küsten-GP</span>
+          <span id="track-name" class="hud-value">Monaco GP</span>
         </div>
       </section>
 
@@ -543,13 +543,13 @@
               <section class="choice-section" aria-labelledby="track-title">
                 <h3 id="track-title">Strecke wählen</h3>
                 <div class="choice-grid">
-                  <button class="choice-card" data-track="coast" type="button" aria-pressed="true">
-                    <strong>Küsten-GP</strong>
-                    <span>Schnelle Kurven entlang einer sonnigen Küste.</span>
+                  <button class="choice-card" data-track="monaco" type="button" aria-pressed="true">
+                    <strong>Monaco GP</strong>
+                    <span>3,337 km · enge Stadtkurven am Hafen.</span>
                   </button>
-                  <button class="choice-card" data-track="desert" type="button" aria-pressed="false">
-                    <strong>Wüsten-GP</strong>
-                    <span>Enge Kehren und lange Geraden durch die Wüste.</span>
+                  <button class="choice-card" data-track="bahrain" type="button" aria-pressed="false">
+                    <strong>Bahrain GP</strong>
+                    <span>5,412 km · lange Geraden in der Wüste.</span>
                   </button>
                 </div>
               </section>
@@ -682,46 +682,54 @@
         const dynamicBuffer = gl.createBuffer();
         const gameLength = Math.PI * 2;
         const trackSettings = {
-          coast: {
-            label: "Küsten-GP",
-            environment: "coast",
-            ground: [0.66, 0.52, 0.34],
-            foliage: [0.16, 0.42, 0.28],
-            distant: [0.29, 0.48, 0.56],
+          monaco: {
+            label: "Monaco GP",
+            environment: "monaco",
+            lengthMeters: 3337,
+            roadWidth: 10,
+            shapeScale: [1, 0.82],
+            ground: [0.49, 0.47, 0.43],
+            foliage: [0.14, 0.38, 0.25],
+            distant: [0.34, 0.48, 0.56],
             skyTop: [0.42, 0.68, 0.88],
             skyHorizon: [0.78, 0.86, 0.84],
             fog: [0.63, 0.78, 0.84],
             points: [
-              [-95, -45], [-88, -82], [-50, -95], [20, -94], [74, -86],
-              [96, -62], [97, -35], [79, -15], [102, 2], [96, 25],
-              [72, 38], [74, 68], [48, 84], [18, 82], [2, 60],
-              [-25, 68], [-54, 62], [-84, 45], [-94, 16], [-68, -4], [-98, -23],
+              [0, 0], [14, -4], [22, -15], [18, -30], [7, -43], [-4, -57],
+              [-10, -76], [-5, -96], [12, -108], [31, -110], [47, -98],
+              [53, -80], [44, -62], [29, -48], [16, -39], [2, -35],
+              [-14, -35], [-30, -29], [-47, -19], [-62, -12], [-76, -4],
+              [-91, 4], [-100, 17], [-95, 31], [-80, 38], [-62, 33],
+              [-48, 24], [-34, 28], [-22, 42], [-14, 38], [-7, 25], [2, 14],
             ],
           },
-          desert: {
-            label: "Wüsten-GP",
-            environment: "desert",
-            ground: [0.68, 0.5, 0.29],
-            foliage: [0.23, 0.43, 0.22],
-            distant: [0.56, 0.35, 0.22],
+          bahrain: {
+            label: "Bahrain GP",
+            environment: "bahrain",
+            lengthMeters: 5412,
+            roadWidth: 14,
+            ground: [0.72, 0.56, 0.35],
+            foliage: [0.34, 0.42, 0.22],
+            distant: [0.58, 0.39, 0.24],
             skyTop: [0.55, 0.76, 0.94],
             skyHorizon: [0.97, 0.74, 0.52],
             fog: [0.88, 0.69, 0.49],
             points: [
-              [-90, -45], [-88, -78], [-62, -90], [-20, -88], [10, -74],
-              [50, -92], [78, -82], [94, -55], [84, -30], [65, -18],
-              [95, -4], [88, 24], [63, 39], [70, 66], [46, 84],
-              [12, 76], [-8, 50], [-42, 58], [-72, 46], [-90, 20],
-              [-66, -4], [-96, -22],
+              [-120, 0], [-84, -25], [-30, -36], [34, -38], [84, -31],
+              [112, -15], [119, 8], [108, 31], [88, 46], [62, 49],
+              [38, 41], [16, 25], [-4, 14], [-27, 12], [-45, 24],
+              [-43, 44], [-23, 60], [12, 71], [55, 72], [97, 61],
+              [130, 41], [149, 14], [151, -14], [137, -39], [108, -57],
+              [68, -70], [20, -73], [-30, -65], [-78, -49], [-112, -25],
             ],
           },
         };
-        let selectedTrack = "coast";
+        let selectedTrack = "monaco";
         gl.uniform3fv(fogColorLocation, trackSettings[selectedTrack].fog);
         let raceMode = "grand-prix";
         let averageTrackRadius = 84;
-        const roadHalfWidth = 10;
-        const trackSegments = 192;
+        let roadHalfWidth = trackSettings[selectedTrack].roadWidth / 2;
+        const trackSegments = 512;
         let lapsToWin = 3;
         const keys = new Set();
         const touch = { left: false, right: false, gas: false, brake: false, boost: false };
@@ -730,10 +738,10 @@
         let lastCompletedLap = 0;
         let lapStartedAt = 0;
         const opponents = [
-          { progress: -8, lane: -4.8, speed: 43.5, color: [0.18, 0.54, 0.96] },
-          { progress: -15, lane: 4.8, speed: 46.5, color: [0.98, 0.69, 0.15] },
-          { progress: -22, lane: -1.6, speed: 45.2, color: [0.85, 0.25, 0.29] },
-          { progress: -29, lane: 1.8, speed: 48, color: [0.67, 0.73, 0.82] },
+          { progress: 0, lane: -4.8, speed: 0, topSpeed: 72, color: [0.18, 0.54, 0.96] },
+          { progress: 0, lane: 4.8, speed: 0, topSpeed: 75, color: [0.98, 0.69, 0.15] },
+          { progress: 0, lane: -1.6, speed: 0, topSpeed: 74, color: [0.85, 0.25, 0.29] },
+          { progress: 0, lane: 1.8, speed: 0, topSpeed: 78, color: [0.67, 0.73, 0.82] },
         ];
         let phase = "ready";
         let raceTime = 0;
@@ -821,8 +829,7 @@
           addTriangle(mesh, a, c, d, color);
         }
 
-        function sampleTrackCenter(progress) {
-          const points = trackSettings[selectedTrack].points;
+        function interpolateTrackCenter(points, progress) {
           const wrapped = ((progress / gameLength) % 1 + 1) % 1;
           const scaled = wrapped * points.length;
           const index = Math.floor(scaled);
@@ -841,6 +848,29 @@
               (-p0[axis] + 3 * p1[axis] - 3 * p2[axis] + p3[axis]) * t3
             )
           ));
+        }
+
+        for (const settings of Object.values(trackSettings)) {
+          if (settings.shapeScale) {
+            settings.points = settings.points.map(([x, z]) => [
+              x * settings.shapeScale[0],
+              z * settings.shapeScale[1],
+            ]);
+          }
+          let length = 0;
+          let previous = interpolateTrackCenter(settings.points, 0);
+          const samples = 800;
+          for (let index = 1; index <= samples; index += 1) {
+            const current = interpolateTrackCenter(settings.points, (index / samples) * gameLength);
+            length += Math.hypot(current[0] - previous[0], current[1] - previous[1]);
+            previous = current;
+          }
+          settings.scale = settings.lengthMeters / length;
+        }
+
+        function sampleTrackCenter(progress) {
+          const settings = trackSettings[selectedTrack];
+          return interpolateTrackCenter(settings.points, progress).map((value) => value * settings.scale);
         }
 
         function trackPoint(progress, lane = 0) {
@@ -936,18 +966,27 @@
           return start.map((value, index) => value + (end[index] - value) * amount);
         }
 
-        function addSky(mesh, scenery) {
-          const extent = 250;
+        function addSky(mesh, scenery, extentX, extentZ) {
           const heights = [-1, 5, 11, 17, 23, 29, 35, 41, 47, 53, 59, 65, 71, 77, 83, 89, 95, 101, 107, 113, 122];
+          const walls = [
+            [[-extentX, -extentZ], [-extentX, extentZ]],
+            [[extentX, extentZ], [extentX, -extentZ]],
+            [[extentX, -extentZ], [-extentX, -extentZ]],
+            [[-extentX, extentZ], [extentX, extentZ]],
+          ];
           for (let band = 0; band < heights.length - 1; band += 1) {
             const low = heights[band];
             const high = heights[band + 1];
             const color = mixColor(scenery.skyHorizon, scenery.skyTop, (low + high) / 244);
-            for (const side of [-1, 1]) {
-              const x = side * extent;
-              addQuad(mesh, [x, low, -extent], [x, low, extent], [x, high, extent], [x, high, -extent], color);
-              const z = side * extent;
-              addQuad(mesh, [-extent, low, z], [extent, low, z], [extent, high, z], [-extent, high, z], color);
+            for (const [[startX, startZ], [endX, endZ]] of walls) {
+              addQuad(
+                mesh,
+                [startX, low, startZ],
+                [endX, low, endZ],
+                [endX, high, endZ],
+                [startX, high, startZ],
+                color,
+              );
             }
           }
         }
@@ -991,20 +1030,27 @@
         function buildWorld() {
           const mesh = createMesh();
           const scenery = trackSettings[selectedTrack];
-          addSky(mesh, scenery);
+          const mapHalfX = Math.max(...scenery.points.map(([x]) => Math.abs(x * scenery.scale)));
+          const mapHalfZ = Math.max(...scenery.points.map(([, z]) => Math.abs(z * scenery.scale)));
+          const groundHalfX = mapHalfX + 250;
+          const groundHalfZ = mapHalfZ + 250;
+          const skyHalfX = mapHalfX + 1200;
+          const skyHalfZ = mapHalfZ + 1200;
+          addSky(mesh, scenery, skyHalfX, skyHalfZ);
           addQuad(
             mesh,
-            [-260, -1, -260],
-            [260, -1, -260],
-            [260, -1, 260],
-            [-260, -1, 260],
+            [-groundHalfX, -1, -groundHalfZ],
+            [groundHalfX, -1, -groundHalfZ],
+            [groundHalfX, -1, groundHalfZ],
+            [-groundHalfX, -1, groundHalfZ],
             scenery.ground,
           );
 
-          if (scenery.environment === "coast") {
+          if (scenery.environment === "monaco") {
             const sea = [0.11, 0.48, 0.62];
-            addQuad(mesh, [-260, -0.94, -260], [-126, -0.94, -260], [-126, -0.94, 260], [-260, -0.94, 260], sea);
-            addQuad(mesh, [126, -0.94, -260], [260, -0.94, -260], [260, -0.94, 260], [126, -0.94, 260], sea);
+            const seaStart = mapHalfX + 80;
+            addQuad(mesh, [-skyHalfX, -0.94, -skyHalfZ], [-seaStart, -0.94, -skyHalfZ], [-seaStart, -0.94, skyHalfZ], [-skyHalfX, -0.94, skyHalfZ], sea);
+            addQuad(mesh, [seaStart, -0.94, -skyHalfZ], [skyHalfX, -0.94, -skyHalfZ], [skyHalfX, -0.94, skyHalfZ], [seaStart, -0.94, skyHalfZ], sea);
           }
 
           for (let segment = 0; segment < trackSegments; segment += 1) {
@@ -1067,8 +1113,8 @@
                 for (let column = 0; column < columns; column += 1) {
                   const laneStart = -roadHalfWidth + (column / columns) * roadHalfWidth * 2;
                   const laneEnd = -roadHalfWidth + ((column + 1) / columns) * roadHalfWidth * 2;
-                  const progressStart = (row / rows) * 0.025;
-                  const progressEnd = ((row + 1) / rows) * 0.025;
+                  const progressStart = (row / rows) * 0.0018;
+                  const progressEnd = ((row + 1) / rows) * 0.0018;
                   const a = trackPoint(progressStart, laneStart);
                   const b = trackPoint(progressStart, laneEnd);
                   const c = trackPoint(progressEnd, laneEnd);
@@ -1082,7 +1128,7 @@
             if (segment % 3 === 0) {
               const barrierColor = Math.floor(segment / 3) % 2 ? [0.88, 0.91, 0.93] : [0.85, 0.12, 0.16];
               for (const side of [-1, 1]) {
-                const rail = trackPoint(current, side * 12.2);
+                const rail = trackPoint(current, side * (roadHalfWidth + 2.2));
                 addBox(mesh, [rail.x, 0.58, rail.z], [0.65, 0.8, 3.6], barrierColor, rail.yaw);
               }
             }
@@ -1096,44 +1142,70 @@
           addBox(mesh, { x: start.x, y: 8, z: start.z }, [25, 0.9, 1.2], [0.12, 0.15, 0.19], start.yaw);
           addBox(mesh, { x: start.x, y: 7.15, z: start.z }, [15, 0.45, 1.24], [0.86, 0.06, 0.08], start.yaw);
 
-          const treeCount = scenery.environment === "coast" ? 42 : 34;
-          for (let index = 0; index < treeCount; index += 1) {
-            const progress = (index / treeCount) * gameLength;
-            for (const side of [-1, 1]) {
-              const point = trackPoint(progress, side * (scenery.environment === "coast" ? 18 + (index % 3) * 2.8 : 15 + (index % 3) * 2.5));
-              if (scenery.environment === "coast") {
-                addBox(mesh, [point.x, 3.2, point.z], [0.42, 6.4, 0.42], [0.48, 0.31, 0.16], point.yaw);
-                for (let leaf = 0; leaf < 4; leaf += 1) {
-                  addBox(
-                    mesh,
-                    { x: point.x, y: 6.3, z: point.z },
-                    [0.32, 0.24, 4.4],
-                    leaf % 2 ? [0.18, 0.48, 0.3] : scenery.foliage,
-                    point.yaw + leaf * (Math.PI / 4),
-                  );
-                }
-              } else {
-                addBox(mesh, [point.x, 1.7, point.z], [0.8, 3.4, 0.8], scenery.foliage, point.yaw);
-                for (const branchSide of [-1, 1]) {
-                  const branch = pointAt({ x: point.x, y: 1.1, z: point.z }, branchSide * 0.7, 0.15, 0, point.yaw);
-                  addBox(mesh, { x: branch[0], y: branch[1], z: branch[2] }, [0.48, 0.38, 0.55], scenery.foliage, point.yaw);
-                }
+          if (scenery.environment === "monaco") {
+            const facades = [[0.82, 0.72, 0.57], [0.77, 0.67, 0.56], [0.69, 0.73, 0.75], [0.84, 0.8, 0.68]];
+            for (let index = 0; index < 30; index += 1) {
+              const progress = (index / 30) * gameLength;
+              const side = index % 2 ? -1 : 1;
+              const point = trackPoint(progress, side * (roadHalfWidth + 18 + (index % 4) * 6));
+              const width = 17 + (index % 3) * 8;
+              const depth = 14 + (index % 4) * 7;
+              const height = 22 + (index % 5) * 11;
+              const buildingCenter = { x: point.x, y: height / 2 - 1, z: point.z };
+              addBox(mesh, buildingCenter, [width, height, depth], facades[index % facades.length], point.yaw);
+              for (let floor = 1; floor < height / 4; floor += 1) {
+                const window = pointAt(
+                  { x: point.x, y: floor * 4, z: point.z },
+                  -side * (width / 2 + 0.08),
+                  0,
+                  0,
+                  point.yaw,
+                );
+                addBox(mesh, { x: window[0], y: window[1], z: window[2] }, [width * 0.62, 1.35, 0.12], [0.16, 0.34, 0.43], point.yaw);
               }
+            }
+          } else {
+            const grandstands = [
+              [0.02, 1], [0.08, -1], [0.28, 1], [0.56, -1], [0.82, 1],
+            ];
+            for (const [progressFraction, side] of grandstands) {
+              const point = trackPoint(progressFraction * gameLength, side * (roadHalfWidth + 42));
+              const standWidth = 54;
+              addBox(mesh, [point.x, 8, point.z], [standWidth, 16, 30], [0.56, 0.54, 0.49], point.yaw);
+              addBox(mesh, [point.x, 17, point.z], [standWidth + 6, 2, 34], [0.72, 0.68, 0.59], point.yaw);
+              for (let row = 0; row < 5; row += 1) {
+                const rail = pointAt(
+                  { x: point.x, y: 0, z: point.z },
+                  -side * (standWidth / 2 + 0.4),
+                  2.5 + row * 2.4,
+                  0,
+                  point.yaw,
+                );
+                addBox(mesh, { x: rail[0], y: rail[1], z: rail[2] }, [standWidth * 0.88, 0.7, 0.5], [0.74, 0.35 + row * 0.035, 0.16], point.yaw);
+              }
+            }
+            for (let index = 0; index < 12; index += 1) {
+              const side = index % 2 ? -1 : 1;
+              const point = trackPoint((index / 12) * gameLength, side * (roadHalfWidth + 30));
+              addBox(mesh, { x: point.x, y: 24, z: point.z }, [0.8, 48, 0.8], [0.27, 0.29, 0.28], point.yaw);
+              addBox(mesh, { x: point.x, y: 48, z: point.z }, [14, 1.2, 1.2], [0.95, 0.84, 0.59], point.yaw);
+            }
+            for (let index = 0; index < 12; index += 1) {
+              const side = index % 2 ? -1 : 1;
+              const point = trackPoint((index / 12) * gameLength, side * (roadHalfWidth + 330));
+              addCone(mesh, point.x, -1, point.z, 190, 48 + (index % 3) * 8, scenery.distant, 24);
+              addCone(mesh, point.x + 120, -1, point.z + 60, 130, 32, scenery.ground, 20);
             }
           }
 
-          for (let index = 0; index < 15; index += 1) {
-            const x = -205 + index * 29;
-            const z = index % 2 ? -218 : 218;
-            addCone(mesh, x, -1, z, 17 + (index % 3) * 5, 20 + (index % 4) * 5, scenery.distant, 14);
+          for (let index = 0; index < 5; index += 1) {
+            const progress = ((index + 1) / 7) * gameLength;
+            const side = index % 2 ? -1 : 1;
+            const point = trackPoint(progress, side * 280);
+            addCloud(mesh, [point.x, 180 + (index % 2) * 24, point.z], 28);
           }
-
-          for (let index = 0; index < 8; index += 1) {
-            const progress = ((index + 1) / 10) * gameLength;
-            const point = trackPoint(progress, index % 2 ? -85 : 85);
-            addCloud(mesh, [point.x, 27 + (index % 3) * 3, point.z], 5 + (index % 2) * 2);
-          }
-          addSphere(mesh, [-15, 40, -175], 9, [1, 0.88, 0.59], 8, 16);
+          const sunPoint = trackPoint(0.38 * gameLength, 420);
+          addSphere(mesh, [sunPoint.x, 330, sunPoint.z], 38, [1, 0.88, 0.59], 10, 20);
 
           return new Float32Array(mesh);
         }
@@ -1141,11 +1213,11 @@
         function addCarBody(mesh, point, baseY, color) {
           const center = { x: point.x, y: baseY, z: point.z };
           const sections = [
-            { z: 2.32, width: 0.16, bottom: 0.27, top: 0.43 },
-            { z: 1.45, width: 0.34, bottom: 0.24, top: 0.54 },
-            { z: 0.42, width: 0.64, bottom: 0.24, top: 0.67 },
-            { z: -0.95, width: 0.65, bottom: 0.25, top: 0.65 },
-            { z: -1.86, width: 0.4, bottom: 0.28, top: 0.52 },
+            { z: 2.32, width: 0.12, bottom: 0.25, top: 0.4 },
+            { z: 1.45, width: 0.27, bottom: 0.23, top: 0.5 },
+            { z: 0.42, width: 0.47, bottom: 0.23, top: 0.61 },
+            { z: -0.95, width: 0.49, bottom: 0.24, top: 0.6 },
+            { z: -1.86, width: 0.31, bottom: 0.27, top: 0.48 },
           ];
           const pointOnBody = (section, side, height) =>
             pointAt(center, section.width * side, height, section.z, point.yaw);
@@ -1199,8 +1271,8 @@
           for (let segment = 0; segment < 16; segment += 1) {
             const firstAngle = (segment / 16) * Math.PI * 2;
             const secondAngle = ((segment + 1) / 16) * Math.PI * 2;
-            const first = pointAt(center, Math.cos(firstAngle) * 1.55, 0, Math.sin(firstAngle) * 2.45, point.yaw);
-            const second = pointAt(center, Math.cos(secondAngle) * 1.55, 0, Math.sin(secondAngle) * 2.45, point.yaw);
+            const first = pointAt(center, Math.cos(firstAngle) * 1.25, 0, Math.sin(firstAngle) * 2.45, point.yaw);
+            const second = pointAt(center, Math.cos(secondAngle) * 1.25, 0, Math.sin(secondAngle) * 2.45, point.yaw);
             addTriangle(mesh, origin, first, second, [0.055, 0.065, 0.075]);
           }
         }
@@ -1213,41 +1285,41 @@
           addCarBody(mesh, point, baseY, color);
 
           for (const side of [-1, 1]) {
-            const sidePod = pointAt(center, side * 0.68, 0.36, -0.22, point.yaw);
-            addBox(mesh, { x: sidePod[0], y: sidePod[1], z: sidePod[2] }, [0.62, 0.42, 1.42], color, point.yaw);
+            const sidePod = pointAt(center, side * 0.57, 0.34, -0.22, point.yaw);
+            addBox(mesh, { x: sidePod[0], y: sidePod[1], z: sidePod[2] }, [0.48, 0.38, 1.42], color, point.yaw);
 
             for (const frontBack of [-1, 1]) {
-              const wheel = pointAt(center, side * 1.25, 0.43, frontBack * 1.43, point.yaw);
-              addWheel(mesh, { x: wheel[0], y: wheel[1], z: wheel[2] }, 0.43, 0.42, point.yaw);
-              const suspension = pointAt(center, side * 0.92, 0.48, frontBack * 1.4, point.yaw);
-              addBox(mesh, { x: suspension[0], y: suspension[1], z: suspension[2] }, [0.1, 0.1, 1.05], [0.12, 0.14, 0.16], point.yaw);
+              const wheel = pointAt(center, side * 1.02, 0.35, frontBack * 1.43, point.yaw);
+              addWheel(mesh, { x: wheel[0], y: wheel[1], z: wheel[2] }, 0.35, 0.34, point.yaw);
+              const suspension = pointAt(center, side * 0.78, 0.4, frontBack * 1.4, point.yaw);
+              addBox(mesh, { x: suspension[0], y: suspension[1], z: suspension[2] }, [0.08, 0.08, 1.05], [0.12, 0.14, 0.16], point.yaw);
             }
 
-            const haloLeg = pointAt(center, side * 0.48, 0.91, -0.02, point.yaw);
+            const haloLeg = pointAt(center, side * 0.38, 0.85, -0.02, point.yaw);
             addBox(mesh, { x: haloLeg[0], y: haloLeg[1], z: haloLeg[2] }, [0.1, 0.55, 0.1], [0.1, 0.11, 0.12], point.yaw);
-            const wingEnd = pointAt(center, side * 1.72, 0.2, 2.02, point.yaw);
-            addBox(mesh, { x: wingEnd[0], y: wingEnd[1], z: wingEnd[2] }, [0.13, 0.36, 0.55], color, point.yaw);
+            const wingEnd = pointAt(center, side * 1.2, 0.2, 2.02, point.yaw);
+            addBox(mesh, { x: wingEnd[0], y: wingEnd[1], z: wingEnd[2] }, [0.12, 0.3, 0.48], color, point.yaw);
           }
 
-          addBox(mesh, { x: point.x, y: baseY + 0.2, z: point.z + 2.24 }, [3.55, 0.17, 0.62], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.18, z: point.z + 2.24 }, [2.5, 0.15, 0.55], color, point.yaw);
           addBox(mesh, { x: point.x, y: baseY + 0.82, z: point.z - 1.96 }, [0.18, 0.76, 0.18], [0.13, 0.14, 0.16], point.yaw);
-          addBox(mesh, { x: point.x, y: baseY + 1.2, z: point.z - 2.04 }, [2.55, 0.15, 0.4], color, point.yaw);
-          addBox(mesh, { x: point.x, y: baseY + 0.53, z: point.z - 0.42 }, [0.88, 0.1, 0.95], [0.04, 0.08, 0.1], point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 1.2, z: point.z - 2.04 }, [2.1, 0.15, 0.4], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.5, z: point.z - 0.42 }, [0.7, 0.1, 0.85], [0.04, 0.08, 0.1], point.yaw);
           addSphere(
             mesh,
             pointAt(center, 0, 1.0, -0.25, point.yaw),
-            0.28,
+            0.23,
             isPlayer ? [0.98, 0.82, 0.24] : [0.85, 0.88, 0.91],
           );
           const visor = pointAt(center, 0, 1.02, 0.02, point.yaw);
           addBox(mesh, { x: visor[0], y: visor[1], z: visor[2] }, [0.34, 0.1, 0.07], [0.08, 0.15, 0.2], point.yaw);
-          addBox(mesh, { x: point.x, y: baseY + 1.27, z: point.z - 0.06 }, [1.08, 0.08, 0.12], [0.14, 0.16, 0.18], point.yaw);
-          addBox(mesh, { x: point.x, y: baseY + 1.0, z: point.z - 0.24 }, [0.64, 0.09, 0.09], [0.13, 0.15, 0.17], point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 1.18, z: point.z - 0.06 }, [0.85, 0.08, 0.12], [0.14, 0.16, 0.18], point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.93, z: point.z - 0.24 }, [0.55, 0.09, 0.09], [0.13, 0.15, 0.17], point.yaw);
 
           if (isPlayer) {
             for (const side of [-1, 1]) {
               const stripe = pointAt(center, side * 0.19, 0.56, 1.05, point.yaw);
-              addBox(mesh, { x: stripe[0], y: stripe[1], z: stripe[2] }, [0.09, 0.025, 1.6], [0.96, 0.89, 0.7], point.yaw);
+              addBox(mesh, { x: stripe[0], y: stripe[1], z: stripe[2] }, [0.07, 0.025, 1.6], [0.96, 0.89, 0.7], point.yaw);
             }
           }
         }
@@ -1280,6 +1352,7 @@
         function selectTrack(track) {
           if (!trackSettings[track]) return;
           selectedTrack = track;
+          roadHalfWidth = trackSettings[track].roadWidth / 2;
           trackCards.forEach((card) => {
             card.setAttribute("aria-pressed", String(card.dataset.track === track));
           });
@@ -1340,8 +1413,14 @@
           lapStartedAt = 0;
           bestLapTime = loadBestLap();
           opponents.forEach((opponent, index) => {
-            opponent.progress = -(index + 1) * 0.085;
-            opponent.lane = [-4.8, 4.8, -1.6, 1.8][index];
+            opponent.progress = -Math.ceil((index + 1) / 2) * 0.012;
+            opponent.lane = [
+              -roadHalfWidth * 0.6,
+              roadHalfWidth * 0.6,
+              -roadHalfWidth * 0.2,
+              roadHalfWidth * 0.2,
+            ][index];
+            opponent.speed = 0;
           });
           phase = "running";
           overlay.hidden = true;
@@ -1406,29 +1485,29 @@
           const braking = Number(keys.has("ArrowDown") || keys.has("s") || keys.has("S") || touch.brake) || gamepad.brake;
           const boosting = keys.has(" ") || keys.has("Shift") || touch.boost || gamepad.boost;
           const boostActive = boosting && throttle > 0 && player.boost > 0;
-          const maximumSpeed = boostActive ? 59 : 51;
+          const maximumSpeed = boostActive ? 98 : 92;
 
-          if (throttle > 0) player.speed += 27 * throttle * delta;
-          else player.speed -= 3.4 * delta;
-          if (braking > 0) player.speed -= 48 * braking * delta;
+          if (throttle > 0) player.speed += 11 * throttle * delta;
+          else player.speed -= 1.8 * delta;
+          if (braking > 0) player.speed -= 32 * braking * delta;
           if (boostActive) {
-            player.speed += 16 * delta;
+            player.speed += 8 * delta;
             player.boost = Math.max(0, player.boost - 32 * delta);
           } else {
             player.boost = Math.min(100, player.boost + 8 * delta);
           }
 
           player.speed = Math.max(0, Math.min(maximumSpeed, player.speed));
-          player.lane += Math.max(-1, Math.min(1, steer)) * (2 + player.speed * 0.18) * delta;
-          player.lane = Math.max(-13, Math.min(13, player.lane));
+          player.lane += Math.max(-1, Math.min(1, steer)) * (1.2 + player.speed * 0.05) * delta;
+          player.lane = Math.max(-roadHalfWidth - 2.2, Math.min(roadHalfWidth + 2.2, player.lane));
           if (Math.abs(player.lane) > roadHalfWidth - 0.7) {
             player.speed = Math.max(0, player.speed - 18 * delta);
-            player.lane = Math.max(-12.2, Math.min(12.2, player.lane));
           }
           player.progress += (player.speed / averageTrackRadius) * delta;
 
           const activeOpponents = raceMode === "grand-prix" ? opponents : [];
           for (const opponent of activeOpponents) {
+            opponent.speed = Math.min(opponent.topSpeed, opponent.speed + 11 * delta);
             opponent.progress += (opponent.speed / averageTrackRadius) * delta;
             const playerPosition = trackPoint(player.progress, player.lane);
             const opponentPosition = trackPoint(opponent.progress, opponent.lane);
@@ -1439,8 +1518,8 @@
             if (distance < 3.2 && player.speed > 5) {
               player.speed *= 0.78;
               player.lane = Math.max(
-                -12.2,
-                Math.min(12.2, player.lane + (player.lane < opponent.lane ? -1.4 : 1.4)),
+                -roadHalfWidth - 2.2,
+                Math.min(roadHalfWidth + 2.2, player.lane + (player.lane < opponent.lane ? -1.4 : 1.4)),
               );
             }
           }
@@ -1486,7 +1565,7 @@
             Math.PI / 3.55,
             viewportWidth / viewportHeight,
             0.1,
-            500,
+            Math.max(1500, averageTrackRadius * 8),
           );
           const view = lookAt(camera, target, [0, 1, 0]);
           gl.uniformMatrix4fv(viewProjectionLocation, false, multiplyMatrices(projection, view));

@@ -9,8 +9,10 @@ Die Startseite ist eine Bibliothek, von der aus du die Spiele öffnest.
 - Zahlenraten: https://faxkks.github.io/Website/zahlenraten.html
 - Formel-GP 3D: https://faxkks.github.io/Website/renngame.html
 
-Formel-GP 3D bietet Grand Prix und Zeitfahren auf dem Küsten-GP oder
-Wüsten-GP. Das Spiel ist stumm und unterstützt Touch, Tastatur und Controller.
+Formel-GP 3D bietet Grand Prix und Zeitfahren auf vereinfachten Layouts von
+Monaco (3,337 km) und Bahrain (5,412 km). Streckenlänge, Fahrzeuggröße und
+Umgebung sind daran angepasst. Das Spiel ist stumm und unterstützt Touch,
+Tastatur und Controller.
 
 Für die lokale Vorschau starte einen Server:
 
