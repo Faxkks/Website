@@ -1,20 +1,20 @@
-# Meine Website
+# Meine Spiele
 
-Eine einfache, responsive Website mit HTML, CSS und JavaScript.
+Die Startseite ist eine Bibliothek, von der aus du die Spiele öffnest.
 
-## Zombie-Spiel
+## Spiele
 
-Die veröffentlichte Spielseite:
+- Bibliothek: https://faxkks.github.io/Website/
+- Zombie-Alarm: https://faxkks.github.io/Website/zombie.html
+- Zahlenraten: https://faxkks.github.io/Website/zahlenraten.html
 
-- https://faxkks.github.io/Website/zombie.html
-- https://faxkks.github.io/Website/index.html
-
-Für die lokale Vorschau starte einen Server und rufe
-`http://localhost:8080/zombie.html` auf:
+Für die lokale Vorschau starte einen Server:
 
 ```bash
 python3 -m http.server 8080
 ```
+
+Öffne danach `http://localhost:8080/`.
 
 Das Spiel unterstuetzt Touch-Steuerung, Tastatur (WASD oder Pfeiltasten) und
 Gamepads. Ziehe den virtuellen Stick zum Bewegen. Auf einem Controller bewegt

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Errate eine Zahl zwischen 1 und 20." />
+    <title>Zahlenraten | Meine Spiele</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <a class="brand" href="index.html">Meine Spiele</a>
+      <nav aria-label="Hauptnavigation">
+        <a href="index.html">Spielebibliothek</a>
+        <a href="zombie.html">Zombie-Alarm</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Mini-Spiel</p>
+        <h1>Zahlenraten</h1>
+        <p class="hero-text">
+          Ich denke an eine Zahl zwischen 1 und 20. Kannst du sie in sechs
+          Versuchen erraten?
+        </p>
+        <a class="button button-secondary" href="index.html">Zur Spielebibliothek</a>
+      </section>
+
+      <section class="game" aria-labelledby="game-title">
+        <h2 id="game-title">Dein Tipp</h2>
+        <form id="guess-form">
+          <label for="guess">Zahl zwischen 1 und 20</label>
+          <div class="guess-controls">
+            <input
+              id="guess"
+              name="guess"
+              type="number"
+              min="1"
+              max="20"
+              inputmode="numeric"
+              required
+              autocomplete="off"
+            />
+            <button class="button" type="submit">Raten</button>
+          </div>
+        </form>
+        <p id="game-message" class="game-message" aria-live="polite">
+          Du hast 6 Versuche.
+        </p>
+        <button id="restart-game" class="button button-secondary" type="button">
+          Neues Spiel
+        </button>
+      </section>
+    </main>
+
+    <footer>
+      <p>&copy; <span id="year"></span> Meine Spiele</p>
+    </footer>
+    <script src="script.js?v=2"></script>
+  </body>
+</html>

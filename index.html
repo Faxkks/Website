@@ -3,85 +3,73 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Meine neue Website" />
-    <title>Meine Website</title>
+    <meta
+      name="description"
+      content="Die Spielebibliothek: Zahlenraten, Zombie-Alarm und mehr."
+    />
+    <title>Spielebibliothek</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header class="header">
-      <a class="brand" href="#">Meine Website</a>
+      <a class="brand" href="index.html">Meine Spiele</a>
       <nav aria-label="Hauptnavigation">
-        <a href="zombie.html">Zombie-Spiel</a>
-        <a href="#contact">Kontakt</a>
+        <a href="#games">Spiele</a>
+        <a href="zombie.html">Zombie-Alarm</a>
       </nav>
     </header>
 
     <main>
       <section class="hero">
         <p class="eyebrow">Willkommen</p>
-        <h1>Deine neue Website</h1>
+        <h1>Spielebibliothek</h1>
         <p class="hero-text">
-          Eine moderne, responsive Website, die du direkt bearbeiten und
-          erweitern kannst.
+          Such dir ein Spiel aus und leg direkt los. Neue Spiele findest du
+          später ebenfalls hier.
         </p>
-        <a class="button" href="zombie.html">Zombie-Spiel starten</a>
+        <a class="button" href="#games">Spiele ansehen</a>
       </section>
 
-      <section class="zombie-section" aria-labelledby="zombie-title">
-        <div class="zombie-heading">
-          <div>
-            <p class="eyebrow">Jetzt spielen</p>
-            <h2 id="zombie-title">Zombie-Alarm</h2>
-          </div>
-          <a class="button" href="zombie.html" target="_blank" rel="noopener">
-            Groß öffnen
-          </a>
-        </div>
-        <iframe
-          class="zombie-frame"
-          src="zombie.html"
-          title="Zombie-Alarm-Spiel"
-          allow="fullscreen; gamepad"
-        ></iframe>
-      </section>
+      <section class="game-library" id="games" aria-label="Spiele">
+        <a class="game-card zombie-card" href="zombie.html">
+          <span class="game-icon" aria-hidden="true">🧟</span>
+          <span class="game-card-content">
+            <span class="game-card-title">Zombie-Alarm</span>
+            <span class="game-card-description">
+              Überlebe Zombie-Wellen, sammle Münzen und verbessere deine
+              Ausrüstung.
+            </span>
+            <span class="game-card-action">Zombie-Spiel öffnen →</span>
+          </span>
+        </a>
 
-      <section class="game" id="game">
-        <p class="eyebrow">Mini-Spiel</p>
-        <h2>Zahlenraten</h2>
-        <p>Ich denke an eine Zahl zwischen 1 und 20. Kannst du sie erraten?</p>
-        <form id="guess-form">
-          <label for="guess">Dein Tipp</label>
-          <div class="guess-controls">
-            <input
-              id="guess"
-              name="guess"
-              type="number"
-              min="1"
-              max="20"
-              inputmode="numeric"
-              required
-              autocomplete="off"
-            />
-            <button class="button" type="submit">Raten</button>
-          </div>
-        </form>
-        <p id="game-message" class="game-message" aria-live="polite">
-          Du hast 6 Versuche.
-        </p>
-        <button id="restart-game" class="button button-secondary" type="button">
-          Neues Spiel
-        </button>
-      </section>
+        <a class="game-card number-card" href="zahlenraten.html">
+          <span class="game-icon" aria-hidden="true">🔢</span>
+          <span class="game-card-content">
+            <span class="game-card-title">Zahlenraten</span>
+            <span class="game-card-description">
+              Errate die geheime Zahl zwischen 1 und 20 in höchstens sechs
+              Versuchen.
+            </span>
+            <span class="game-card-action">Zahlenraten öffnen →</span>
+          </span>
+        </a>
 
-      <section class="contact" id="contact">
-        <h2>Bereit loszulegen?</h2>
-        <p>Bearbeite den Code oder lass ihn von mir erweitern.</p>
+        <article class="game-card coming-soon">
+          <span class="game-icon" aria-hidden="true">＋</span>
+          <span class="game-card-content">
+            <span class="game-card-title">Mehr Spiele</span>
+            <span class="game-card-description">
+              Neue Spiele werden hier in der Bibliothek ergänzt.
+            </span>
+          </span>
+        </article>
       </section>
     </main>
 
     <footer>
-      <p>&copy; <span id="year"></span> Meine Website</p>
+      <p>&copy; <span id="year"></span> Meine Spiele</p>
     </footer>
-    <script src="script.js"></script>
+    <script src="script.js?v=2"></script>
   </body>
 </html>
