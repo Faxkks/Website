@@ -4,7 +4,12 @@ Eine einfache, responsive Website mit HTML, CSS und JavaScript.
 
 ## Zombie-Spiel
 
-Oeffne `zombie.html` im Browser oder starte einen lokalen Server und rufe
+Die veröffentlichte Spielseite:
+
+- https://faxkks.github.io/Website/zombie.html
+- https://faxkks.github.io/Website/index.html
+
+Für die lokale Vorschau starte einen Server und rufe
 `http://localhost:8080/zombie.html` auf:
 
 ```bash
