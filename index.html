@@ -11,7 +11,7 @@
     <header class="header">
       <a class="brand" href="#">Meine Website</a>
       <nav aria-label="Hauptnavigation">
-        <a href="#features">Funktionen</a>
+        <a href="zombie.html">Zombie-Spiel</a>
         <a href="#contact">Kontakt</a>
       </nav>
     </header>
@@ -24,22 +24,35 @@
           Eine moderne, responsive Website, die du direkt bearbeiten und
           erweitern kannst.
         </p>
-        <a class="button" href="#features">Mehr entdecken</a>
+        <a class="button" href="zombie.html">Zombie-Spiel starten</a>
       </section>
 
-      <section class="features" id="features">
-        <article>
-          <h2>Modern</h2>
-          <p>Saubere Gestaltung fur Desktop und Mobilgerate.</p>
-        </article>
-        <article>
-          <h2>Einfach</h2>
-          <p>HTML, CSS und JavaScript ohne komplizierte Abhangigkeiten.</p>
-        </article>
-        <article>
-          <h2>Anpassbar</h2>
-          <p>Texte, Farben und Inhalte lassen sich schnell anpassen.</p>
-        </article>
+      <section class="game" id="game">
+        <p class="eyebrow">Mini-Spiel</p>
+        <h2>Zahlenraten</h2>
+        <p>Ich denke an eine Zahl zwischen 1 und 20. Kannst du sie erraten?</p>
+        <form id="guess-form">
+          <label for="guess">Dein Tipp</label>
+          <div class="guess-controls">
+            <input
+              id="guess"
+              name="guess"
+              type="number"
+              min="1"
+              max="20"
+              inputmode="numeric"
+              required
+              autocomplete="off"
+            />
+            <button class="button" type="submit">Raten</button>
+          </div>
+        </form>
+        <p id="game-message" class="game-message" aria-live="polite">
+          Du hast 6 Versuche.
+        </p>
+        <button id="restart-game" class="button button-secondary" type="button">
+          Neues Spiel
+        </button>
       </section>
 
       <section class="contact" id="contact">

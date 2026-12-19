@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101812" />
+    <meta
+      name="description"
+      content="Ein kleines Zombie-Survival-Spiel für Touch, Tastatur und Controller."
+    />
+    <link rel="icon" href="data:," />
+    <title>Zombie-Alarm | Meine Website</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, sans-serif;
+        background: #101812;
+        color: #f1f5e9;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-tap-highlight-color: transparent;
+        --green: #a3e635;
+        --panel: #1b271e;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        min-height: 100svh;
+        margin: 0;
+        padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+        background:
+          radial-gradient(ellipse at 50% 0%, #233726 0, transparent 55%),
+          #101812;
+      }
+
+      button {
+        color: inherit;
+        font: inherit;
+      }
+
+      .game {
+        position: relative;
+        width: min(100%, 1000px);
+        margin: 0 auto;
+      }
+
+      .topbar,
+      .stats,
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .topbar {
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .topbar a {
+        color: #d7e5d1;
+        text-decoration: none;
+      }
+
+      h1 {
+        margin: 0;
+        color: var(--green);
+        font-size: clamp(1.35rem, 4vw, 2rem);
+        letter-spacing: 0.04em;
+      }
+
+      .top-actions {
+        gap: 8px;
+      }
+
+      .stats {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        min-height: 48px;
+        padding: 0 4px;
+        color: #d7e5d1;
+      }
+
+      .stats strong {
+        color: white;
+      }
+
+      #lives {
+        color: #fb7185;
+        letter-spacing: 0.12em;
+      }
+
+      #coins,
+      #shop-balance {
+        color: #fde047;
+      }
+
+      .board {
+        position: relative;
+        overflow: hidden;
+        border: 2px solid #536a4c;
+        border-radius: 16px;
+        background: #263d2a;
+        box-shadow: 0 18px 60px #0008;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: min(62svh, 590px);
+        min-height: 280px;
+        touch-action: none;
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: #101812c9;
+        text-align: center;
+        backdrop-filter: blur(4px);
+      }
+
+      .overlay[hidden] {
+        display: none;
+      }
+
+      .dialog {
+        width: min(100%, 460px);
+        padding: clamp(20px, 5vw, 36px);
+        border: 1px solid #536a4c;
+        border-radius: 18px;
+        background: #18251c;
+        box-shadow: 0 15px 40px #0008;
+      }
+
+      .dialog h2 {
+        margin: 0 0 10px;
+        color: var(--green);
+        font-size: clamp(1.6rem, 6vw, 2.4rem);
+      }
+
+      .dialog p {
+        margin: 8px 0;
+        color: #d7e5d1;
+        line-height: 1.5;
+      }
+
+      .primary,
+      .secondary,
+      .joystick {
+        min-height: 48px;
+        border: 1px solid #71934f;
+        border-radius: 12px;
+        background: #324d30;
+        font-weight: 750;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .primary {
+        min-width: 180px;
+        margin-top: 16px;
+        padding: 12px 20px;
+        color: #14200f;
+        background: var(--green);
+        border-color: var(--green);
+      }
+
+      .secondary {
+        padding: 9px 14px;
+      }
+
+      .secondary:disabled,
+      .buy-upgrade:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid white;
+        outline-offset: 3px;
+      }
+
+      .instructions {
+        margin: 14px 0;
+        color: #d7e5d1;
+        text-align: center;
+        line-height: 1.5;
+      }
+
+      .controller-status {
+        margin: 8px 0 16px;
+        color: #a7b9a2;
+        font-size: 0.9rem;
+        text-align: center;
+      }
+
+      .touch-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        max-width: 500px;
+        margin: 0 auto;
+        padding: 8px 0;
+      }
+
+      .joystick {
+        position: relative;
+        width: 140px;
+        height: 140px;
+        min-height: 0;
+        padding: 0;
+        border-radius: 50%;
+        background: #ffffff12;
+        touch-action: none;
+      }
+
+      .joystick::before {
+        position: absolute;
+        inset: 20%;
+        border: 1px dashed #cbd5e180;
+        border-radius: 50%;
+        content: "";
+      }
+
+      .joystick-knob {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 58px;
+        height: 58px;
+        border: 2px solid #d9f99d;
+        border-radius: 50%;
+        background: #65a30d;
+        box-shadow: 0 4px 14px #0006;
+        pointer-events: none;
+        transform: translate(
+          calc(-50% + var(--joy-x, 0px)),
+          calc(-50% + var(--joy-y, 0px))
+        );
+      }
+
+      .fire {
+        width: 96px;
+        height: 96px;
+        border: 2px solid #fb7185;
+        border-radius: 50%;
+        background: #7f1d2d;
+        font-weight: 800;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .shop-overlay {
+        position: fixed;
+        z-index: 20;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: #101812d9;
+        backdrop-filter: blur(5px);
+      }
+
+      .shop-overlay[hidden] {
+        display: none;
+      }
+
+      .shop-dialog {
+        width: min(100%, 680px);
+        max-height: min(90svh, 760px);
+        overflow: auto;
+        padding: clamp(18px, 4vw, 30px);
+        border: 1px solid #536a4c;
+        border-radius: 18px;
+        background: #18251c;
+        box-shadow: 0 15px 40px #0008;
+      }
+
+      .shop-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .shop-header h2 {
+        margin: 0;
+        color: var(--green);
+        font-size: clamp(1.5rem, 5vw, 2rem);
+      }
+
+      .shop-balance {
+        margin: 8px 0 18px;
+        color: #d7e5d1;
+      }
+
+      .shop-help {
+        margin: -8px 0 16px;
+        color: #a7b9a2;
+        font-size: 0.9rem;
+      }
+
+      .upgrades {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .upgrade {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 16px;
+        border: 1px solid #40563c;
+        border-radius: 14px;
+        background: #223126;
+      }
+
+      .upgrade h3 {
+        margin: 0 0 8px;
+      }
+
+      .upgrade p {
+        flex: 1;
+        margin: 0 0 14px;
+        color: #c4d2bd;
+        font-size: 0.92rem;
+        line-height: 1.45;
+      }
+
+      .buy-upgrade {
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid #71934f;
+        border-radius: 10px;
+        color: #14200f;
+        background: var(--green);
+        font-weight: 750;
+        cursor: pointer;
+      }
+
+      button:active,
+      .joystick.pressed,
+      .fire.pressed {
+        filter: brightness(1.3);
+        transform: scale(0.96);
+      }
+
+      @media (pointer: fine) and (min-width: 760px) {
+        .touch-controls {
+          opacity: 0.75;
+        }
+      }
+
+      @media (max-width: 520px) {
+        body {
+          padding-right: 10px;
+          padding-left: 10px;
+        }
+
+        canvas {
+          height: 48svh;
+          min-height: 250px;
+        }
+
+        .stats {
+          font-size: 0.9rem;
+        }
+
+        .topbar {
+          gap: 6px;
+        }
+
+        .topbar a {
+          white-space: nowrap;
+        }
+
+        .topbar h1 {
+          flex: 1;
+          text-align: center;
+          font-size: 1.1rem;
+        }
+
+        .top-actions {
+          gap: 5px;
+        }
+
+        .top-actions .secondary {
+          padding: 8px;
+          font-size: 0.84rem;
+        }
+
+        .touch-controls {
+          gap: 12px;
+        }
+
+        .joystick {
+          width: 120px;
+          height: 120px;
+        }
+
+        .joystick-knob {
+          width: 52px;
+          height: 52px;
+        }
+
+        .fire {
+          width: 82px;
+          height: 82px;
+        }
+      }
+
+      .game:fullscreen {
+        position: fixed;
+        z-index: 9999;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+        gap: 6px;
+        width: 100vw;
+        height: 100vh;
+        height: 100svh;
+        max-width: none;
+        margin: 0;
+        overflow: hidden;
+        padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+          max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        background: #101812;
+      }
+
+      .game:fullscreen .topbar,
+      .game:fullscreen .stats {
+        margin: 0;
+      }
+
+      .game:fullscreen .stats {
+        min-height: 34px;
+      }
+
+      .game:fullscreen .board {
+        min-height: 0;
+        height: 100%;
+      }
+
+      .game:fullscreen canvas {
+        height: 100%;
+        min-height: 0;
+      }
+
+      .game:fullscreen .instructions {
+        display: none;
+      }
+
+      .game:fullscreen .controller-status {
+        margin: 0;
+        font-size: 0.8rem;
+      }
+
+      .game:fullscreen .touch-controls {
+        width: min(100%, 500px);
+        padding: 0;
+      }
+
+      .game:fullscreen .shop-overlay {
+        position: absolute;
+      }
+
+      @media (max-height: 520px) {
+        .game:fullscreen .joystick {
+          width: 88px;
+          height: 88px;
+        }
+
+        .game:fullscreen .joystick-knob {
+          width: 42px;
+          height: 42px;
+        }
+
+        .game:fullscreen .fire {
+          width: 70px;
+          height: 70px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .upgrades {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="game">
+      <header class="topbar">
+        <a href="index.html">← Website</a>
+        <h1>Zombie-Alarm</h1>
+        <div class="top-actions">
+          <button id="open-shop" class="secondary" type="button">Shop</button>
+          <button id="fullscreen" class="secondary" type="button">Vollbild</button>
+        </div>
+      </header>
+
+      <section class="stats" aria-label="Spielstand">
+        <span>Punkte: <strong id="score">0</strong></span>
+        <span>Münzen: <strong id="coins">0</strong></span>
+        <span>Leben: <strong id="lives">♥♥♥</strong></span>
+        <span>Welle: <strong id="wave">1</strong></span>
+      </section>
+
+      <section class="board" aria-label="Spielfeld">
+        <canvas id="arena" aria-label="Zombie-Spielfeld"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="dialog">
+            <h2 id="overlay-title">Zombie-Alarm!</h2>
+            <p id="overlay-copy">
+              Weiche den Zombies aus und tippe auf „Feuer“, um sie abzuwehren.
+            </p>
+            <p>Überlebe so lange du kannst!</p>
+            <button id="start" class="primary" type="button">Spiel starten</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="instructions">
+        Bewegen: WASD, Pfeiltasten, virtueller Touch-Stick oder linker Controller-Stick.
+        Zielen: Bewegungsrichtung oder rechter Controller-Stick. Feuern: Leertaste,
+        Feuerknopf oder A / X / R2. Start öffnet den Shop.
+      </p>
+      <p id="controller-status" class="controller-status" aria-live="polite">
+        Controller: verbinden und eine Taste drücken, um zu starten.
+      </p>
+
+      <section class="touch-controls" aria-label="Touch-Steuerung">
+        <div id="joystick" class="joystick" role="img" aria-label="Virtuellen Stick ziehen, um dich zu bewegen">
+          <span id="joystick-knob" class="joystick-knob"></span>
+        </div>
+        <button id="fire" class="fire" type="button" aria-label="Feuern">FEUER</button>
+      </section>
+
+      <section id="shop-overlay" class="shop-overlay" hidden>
+        <div class="shop-dialog" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+          <header class="shop-header">
+            <h2 id="shop-title" tabindex="-1">Upgrade-Shop</h2>
+            <button id="close-shop" class="secondary" type="button">Weiter spielen</button>
+          </header>
+          <p class="shop-balance">Deine Münzen: <strong id="shop-balance">0</strong></p>
+          <p class="shop-balance">Jedes weitere Upgrade kostet 1,65× so viel wie das vorherige.</p>
+          <p class="shop-help">Mit Stick oder Steuerkreuz auswählen, A kaufen, B oder Start zurück.</p>
+          <div class="upgrades">
+            <article class="upgrade">
+              <h3>Schnellfeuer</h3>
+              <p id="rapid-description"></p>
+              <button class="buy-upgrade" data-upgrade="rapid" type="button"></button>
+            </article>
+            <article class="upgrade">
+              <h3>Lauftempo</h3>
+              <p id="speed-description"></p>
+              <button class="buy-upgrade" data-upgrade="speed" type="button"></button>
+            </article>
+            <article class="upgrade">
+              <h3>Extra Leben</h3>
+              <p id="health-description"></p>
+              <button class="buy-upgrade" data-upgrade="health" type="button"></button>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const canvas = document.querySelector("#arena");
+      const ctx = canvas.getContext("2d");
+      const game = document.querySelector(".game");
+      const overlay = document.querySelector("#overlay");
+      const overlayTitle = document.querySelector("#overlay-title");
+      const overlayCopy = document.querySelector("#overlay-copy");
+      const startButton = document.querySelector("#start");
+      const scoreDisplay = document.querySelector("#score");
+      const coinsDisplay = document.querySelector("#coins");
+      const livesDisplay = document.querySelector("#lives");
+      const waveDisplay = document.querySelector("#wave");
+      const controllerStatus = document.querySelector("#controller-status");
+      const shopOverlay = document.querySelector("#shop-overlay");
+      const shopBalance = document.querySelector("#shop-balance");
+      const shopTitle = document.querySelector("#shop-title");
+      const shopButton = document.querySelector("#open-shop");
+      const closeShopButton = document.querySelector("#close-shop");
+      const fullscreenButton = document.querySelector("#fullscreen");
+      const joystick = document.querySelector("#joystick");
+      const joystickKnob = document.querySelector("#joystick-knob");
+      const fireButton = document.querySelector("#fire");
+      const keys = new Set();
+      const touch = { x: 0, y: 0, fire: false };
+      const upgradeDefinitions = {
+        rapid: { baseCost: 25, maxLevel: 6 },
+        speed: { baseCost: 20, maxLevel: 6 },
+        health: { baseCost: 35, maxLevel: 4 },
+      };
+      const upgradeLevels = { rapid: 0, speed: 0, health: 0 };
+
+      const player = { x: 0, y: 0, radius: 13, speed: 220, dx: 0, dy: -1 };
+      let zombies = [];
+      let bullets = [];
+      let score = 0;
+      let coins = 0;
+      let lives = 3;
+      let running = false;
+      let resumeAfterShop = false;
+      let lastTime = 0;
+      let spawnTimer = 0;
+      let fireTimer = 0;
+      let damageTimer = 0;
+      let elapsed = 0;
+      let gamepadStartHeld = false;
+      let gamepadActivateHeld = false;
+      let gamepadBackHeld = false;
+      let gamepadNavigationCooldown = 0;
+      let dpr = 1;
+      let width = 0;
+      let height = 0;
+
+      function resizeCanvas() {
+        const bounds = canvas.getBoundingClientRect();
+        const oldWidth = width;
+        const oldHeight = height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = bounds.width;
+        height = bounds.height;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (oldWidth && oldHeight) {
+          player.x = (player.x / oldWidth) * width;
+          player.y = (player.y / oldHeight) * height;
+        } else {
+          player.x = width / 2;
+          player.y = height / 2;
+        }
+        draw();
+      }
+
+      function resetGame() {
+        score = 0;
+        lives = 3 + upgradeLevels.health;
+        elapsed = 0;
+        spawnTimer = 0.8;
+        fireTimer = 0;
+        damageTimer = 0;
+        zombies = [];
+        bullets = [];
+        player.x = width / 2;
+        player.y = height / 2;
+        player.dx = 0;
+        player.dy = -1;
+        updateStats();
+      }
+
+      function startGame() {
+        shopOverlay.hidden = true;
+        resumeAfterShop = false;
+        resetGame();
+        running = true;
+        lastTime = performance.now();
+        overlay.hidden = true;
+        startButton.blur();
+      }
+
+      function endGame() {
+        running = false;
+        overlayTitle.textContent = "Spiel vorbei!";
+        overlayCopy.textContent = `Du hast ${score} Punkte geschafft.`;
+        startButton.textContent = "Nochmal spielen";
+        overlay.hidden = false;
+        draw();
+      }
+
+      function updateStats() {
+        scoreDisplay.textContent = score;
+        coinsDisplay.textContent = coins;
+        livesDisplay.textContent =
+          "♥".repeat(lives) + "♡".repeat(3 + upgradeLevels.health - lives);
+        waveDisplay.textContent = Math.floor(score / 50) + 1;
+      }
+
+      function upgradeCost(type) {
+        return Math.ceil(
+          upgradeDefinitions[type].baseCost * 1.65 ** upgradeLevels[type],
+        );
+      }
+
+      function updateShop() {
+        shopBalance.textContent = coins;
+        document.querySelectorAll(".buy-upgrade").forEach((button) => {
+          const type = button.dataset.upgrade;
+          const level = upgradeLevels[type];
+          const definition = upgradeDefinitions[type];
+          const atMaxLevel = level >= definition.maxLevel;
+          const cost = upgradeCost(type);
+          const descriptions = {
+            rapid: `Level ${level}/${definition.maxLevel}: Schiesst ${
+              Math.round((1 / (0.82 ** level)) * 100) / 100
+            }× schneller.`,
+            speed: `Level ${level}/${definition.maxLevel}: Bewegt sich ${
+              Math.round((1 + level * 0.12) * 100)
+            }% so schnell wie am Anfang.`,
+            health: `Level ${level}/${definition.maxLevel}: Bis zu ${
+              3 + level
+            } Leben pro Runde.`,
+          };
+
+          document.querySelector(`#${type}-description`).textContent =
+            descriptions[type];
+          button.disabled = atMaxLevel || coins < cost;
+          button.textContent = atMaxLevel
+            ? "Maximales Level"
+            : `Kaufen · ${cost} Münzen`;
+        });
+      }
+
+      function openShop() {
+        resumeAfterShop = running;
+        running = false;
+        updateShop();
+        shopOverlay.hidden = false;
+        const firstPurchase = shopOverlay.querySelector(".buy-upgrade:not(:disabled)");
+        (firstPurchase || closeShopButton).focus();
+      }
+
+      function closeShop() {
+        shopOverlay.hidden = true;
+        running = resumeAfterShop;
+        resumeAfterShop = false;
+        if (running) lastTime = performance.now();
+        shopButton.focus();
+      }
+
+      function buyUpgrade(type) {
+        const definition = upgradeDefinitions[type];
+        const cost = upgradeCost(type);
+        if (
+          !definition ||
+          upgradeLevels[type] >= definition.maxLevel ||
+          coins < cost
+        ) {
+          return;
+        }
+
+        coins -= cost;
+        upgradeLevels[type] += 1;
+        if (type === "health") lives += 1;
+        updateStats();
+        updateShop();
+        shopOverlay.querySelector(`[data-upgrade="${type}"]`).focus();
+      }
+
+      function spawnZombie() {
+        const edge = Math.floor(Math.random() * 4);
+        const margin = 24;
+        let x;
+        let y;
+
+        if (edge === 0) {
+          x = Math.random() * width;
+          y = -margin;
+        } else if (edge === 1) {
+          x = width + margin;
+          y = Math.random() * height;
+        } else if (edge === 2) {
+          x = Math.random() * width;
+          y = height + margin;
+        } else {
+          x = -margin;
+          y = Math.random() * height;
+        }
+
+        zombies.push({
+          x,
+          y,
+          radius: 13 + Math.random() * 4,
+          speed: 38 + Math.random() * 18 + Math.min(score, 400) * 0.035,
+        });
+      }
+
+      function getGamepadInput() {
+        const result = {
+          x: 0,
+          y: 0,
+          aimX: 0,
+          aimY: 0,
+          fire: false,
+          activate: false,
+          back: false,
+          start: false,
+        };
+        if (!navigator.getGamepads) return result;
+
+        const pad = Array.from(navigator.getGamepads()).find(Boolean);
+        if (!pad) return result;
+
+        const axisX = pad.axes[0] || 0;
+        const axisY = pad.axes[1] || 0;
+        result.aimX = pad.axes[2] || 0;
+        result.aimY = pad.axes[3] || 0;
+        result.x = Math.abs(axisX) > 0.18 ? axisX : 0;
+        result.y = Math.abs(axisY) > 0.18 ? axisY : 0;
+        result.x += Number(Boolean(pad.buttons[15]?.pressed)) - Number(Boolean(pad.buttons[14]?.pressed));
+        result.y += Number(Boolean(pad.buttons[13]?.pressed)) - Number(Boolean(pad.buttons[12]?.pressed));
+        result.activate = Boolean(pad.buttons[0]?.pressed);
+        result.back = Boolean(pad.buttons[1]?.pressed);
+        result.fire = Boolean(result.activate || pad.buttons[2]?.pressed || pad.buttons[7]?.pressed);
+        result.start = Boolean(pad.buttons[9]?.pressed);
+        controllerStatus.textContent = `Controller verbunden: ${pad.id}`;
+        return result;
+      }
+
+      function update(delta, pad) {
+        elapsed += delta;
+        fireTimer = Math.max(0, fireTimer - delta);
+        damageTimer = Math.max(0, damageTimer - delta);
+
+        let moveX = Number(keys.has("ArrowRight") || keys.has("d") || keys.has("D"));
+        moveX -= Number(keys.has("ArrowLeft") || keys.has("a") || keys.has("A"));
+        let moveY = Number(keys.has("ArrowDown") || keys.has("s") || keys.has("S"));
+        moveY -= Number(keys.has("ArrowUp") || keys.has("w") || keys.has("W"));
+        moveX += touch.x;
+        moveY += touch.y;
+        moveX += pad.x;
+        moveY += pad.y;
+
+        const length = Math.hypot(moveX, moveY);
+        if (length > 1) {
+          moveX /= length;
+          moveY /= length;
+        }
+        if (length > 0.1) {
+          player.dx = moveX;
+          player.dy = moveY;
+        }
+
+        const aimLength = Math.hypot(pad.aimX, pad.aimY);
+        if (aimLength > 0.18) {
+          player.dx = pad.aimX / aimLength;
+          player.dy = pad.aimY / aimLength;
+        }
+
+        const speed = player.speed * (1 + upgradeLevels.speed * 0.12);
+        player.x = Math.max(player.radius, Math.min(width - player.radius, player.x + moveX * speed * delta));
+        player.y = Math.max(player.radius, Math.min(height - player.radius, player.y + moveY * speed * delta));
+
+        const firing = keys.has(" ") || touch.fire || pad.fire;
+        if (firing && fireTimer <= 0) {
+          fireTimer = Math.max(0.08, 0.28 * 0.82 ** upgradeLevels.rapid);
+          let target = null;
+          let nearest = Infinity;
+          for (const zombie of zombies) {
+            const distance = Math.hypot(zombie.x - player.x, zombie.y - player.y);
+            if (distance < nearest) {
+              nearest = distance;
+              target = zombie;
+            }
+          }
+          let dx = aimLength > 0.18 ? pad.aimX : target ? target.x - player.x : player.dx;
+          let dy = aimLength > 0.18 ? pad.aimY : target ? target.y - player.y : player.dy;
+          const directionLength = Math.hypot(dx, dy) || 1;
+          dx /= directionLength;
+          dy /= directionLength;
+          bullets.push({ x: player.x, y: player.y, dx, dy, life: 1.1 });
+        }
+
+        spawnTimer -= delta;
+        const spawnInterval = Math.max(0.42, 1.25 - score * 0.006);
+        if (spawnTimer <= 0 && zombies.length < 24) {
+          spawnZombie();
+          spawnTimer = spawnInterval;
+        }
+
+        for (const zombie of zombies) {
+          const dx = player.x - zombie.x;
+          const dy = player.y - zombie.y;
+          const distance = Math.hypot(dx, dy) || 1;
+          zombie.x += (dx / distance) * zombie.speed * delta;
+          zombie.y += (dy / distance) * zombie.speed * delta;
+
+          if (distance < player.radius + zombie.radius && damageTimer <= 0) {
+            lives -= 1;
+            damageTimer = 1;
+            zombie.x -= (dx / distance) * 34;
+            zombie.y -= (dy / distance) * 34;
+            updateStats();
+            if (lives <= 0) {
+              endGame();
+              return;
+            }
+          }
+        }
+
+        for (const bullet of bullets) {
+          bullet.x += bullet.dx * 480 * delta;
+          bullet.y += bullet.dy * 480 * delta;
+          bullet.life -= delta;
+        }
+
+        for (let bulletIndex = bullets.length - 1; bulletIndex >= 0; bulletIndex -= 1) {
+          const bullet = bullets[bulletIndex];
+          const zombieIndex = zombies.findIndex(
+            (zombie) => Math.hypot(zombie.x - bullet.x, zombie.y - bullet.y) < zombie.radius + 5,
+          );
+          if (zombieIndex >= 0) {
+            zombies.splice(zombieIndex, 1);
+            bullets.splice(bulletIndex, 1);
+            score += 10;
+            coins += 10;
+            updateStats();
+            updateShop();
+          } else if (
+            bullet.life <= 0 ||
+            bullet.x < -20 ||
+            bullet.y < -20 ||
+            bullet.x > width + 20 ||
+            bullet.y > height + 20
+          ) {
+            bullets.splice(bulletIndex, 1);
+          }
+        }
+      }
+
+      function draw() {
+        if (!width || !height) return;
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#263d2a";
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = "#ffffff0b";
+        ctx.lineWidth = 1;
+        for (let x = 20; x < width; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = 20; y < height; y += 40) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        for (const bullet of bullets) {
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(bullet.x, bullet.y, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (const zombie of zombies) {
+          ctx.fillStyle = "#78945e";
+          ctx.beginPath();
+          ctx.arc(zombie.x, zombie.y, zombie.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fca5a5";
+          ctx.beginPath();
+          ctx.arc(zombie.x - 5, zombie.y - 2, 2.2, 0, Math.PI * 2);
+          ctx.arc(zombie.x + 5, zombie.y - 2, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (damageTimer > 0.55 && Math.floor(elapsed * 16) % 2 === 0) return;
+        ctx.fillStyle = "#60a5fa";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#dbeafe";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y);
+        ctx.lineTo(player.x + player.dx * 18, player.y + player.dy * 18);
+        ctx.stroke();
+      }
+
+      function frame(now) {
+        const delta = Math.min((now - lastTime) / 1000 || 0, 0.04);
+        lastTime = now;
+        const pad = getGamepadInput();
+        const pressedStart = pad.start && !gamepadStartHeld;
+        const pressedActivate = pad.activate && !gamepadActivateHeld;
+        const pressedBack = pad.back && !gamepadBackHeld;
+        gamepadNavigationCooldown = Math.max(0, gamepadNavigationCooldown - delta);
+
+        if (!shopOverlay.hidden) {
+          if (pressedStart || pressedBack) {
+            closeShop();
+          } else if (pressedActivate) {
+            const focusedButton = document.activeElement;
+            if (
+              shopOverlay.contains(focusedButton) &&
+              focusedButton.matches("button:not(:disabled)")
+            ) {
+              focusedButton.click();
+            }
+          } else if (
+            Math.max(Math.abs(pad.x), Math.abs(pad.y)) > 0.6 &&
+            gamepadNavigationCooldown === 0
+          ) {
+            const direction = Math.abs(pad.y) > 0.6 ? pad.y : pad.x;
+            cycleShopFocus(direction > 0 ? 1 : -1);
+            gamepadNavigationCooldown = 0.22;
+          } else if (Math.max(Math.abs(pad.x), Math.abs(pad.y)) <= 0.6) {
+            gamepadNavigationCooldown = 0;
+          }
+        } else if (pressedStart) {
+          if (running) openShop();
+          else startGame();
+        } else if (pressedActivate && !running) {
+          startGame();
+        }
+
+        gamepadStartHeld = pad.start;
+        gamepadActivateHeld = pad.activate;
+        gamepadBackHeld = pad.back;
+        if (running) update(delta, pad);
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      function setControl(element, control) {
+        let activePointerId = null;
+        const press = (event) => {
+          event.preventDefault();
+          activePointerId = event.pointerId;
+          touch[control] = true;
+          element.classList.add("pressed");
+        };
+        const release = (event) => {
+          if (activePointerId !== null && event.pointerId !== activePointerId) return;
+          event.preventDefault();
+          activePointerId = null;
+          touch[control] = false;
+          element.classList.remove("pressed");
+        };
+        element.addEventListener("pointerdown", press);
+        window.addEventListener("pointerup", release);
+        window.addEventListener("pointercancel", release);
+      }
+
+      setControl(fireButton, "fire");
+
+      let joystickPointerId = null;
+      function moveJoystick(event) {
+        if (event.pointerId !== joystickPointerId) return;
+        event.preventDefault();
+        const bounds = joystick.getBoundingClientRect();
+        const maxOffset = bounds.width / 2 - joystickKnob.offsetWidth / 2;
+        const offsetX = event.clientX - (bounds.left + bounds.width / 2);
+        const offsetY = event.clientY - (bounds.top + bounds.height / 2);
+        const distance = Math.hypot(offsetX, offsetY);
+        const scale = distance > maxOffset ? maxOffset / distance : 1;
+        const x = offsetX * scale;
+        const y = offsetY * scale;
+
+        touch.x = x / maxOffset;
+        touch.y = y / maxOffset;
+        joystick.style.setProperty("--joy-x", `${x}px`);
+        joystick.style.setProperty("--joy-y", `${y}px`);
+      }
+
+      function releaseJoystick(event) {
+        if (event.pointerId !== joystickPointerId) return;
+        joystickPointerId = null;
+        touch.x = 0;
+        touch.y = 0;
+        joystick.classList.remove("pressed");
+        joystick.style.setProperty("--joy-x", "0px");
+        joystick.style.setProperty("--joy-y", "0px");
+      }
+
+      joystick.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        joystickPointerId = event.pointerId;
+        joystick.classList.add("pressed");
+        moveJoystick(event);
+      });
+      window.addEventListener("pointermove", moveJoystick);
+      window.addEventListener("pointerup", releaseJoystick);
+      window.addEventListener("pointercancel", releaseJoystick);
+
+      function cycleShopFocus(direction) {
+        const buttons = Array.from(
+          shopOverlay.querySelectorAll("button:not(:disabled)"),
+        );
+        if (!buttons.length) return;
+        const currentIndex = buttons.indexOf(document.activeElement);
+        const nextIndex =
+          currentIndex < 0
+            ? 0
+            : (currentIndex + direction + buttons.length) % buttons.length;
+        buttons[nextIndex].focus();
+      }
+
+      window.addEventListener("keydown", (event) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) {
+          event.preventDefault();
+        }
+        if (event.key === "Escape" && !shopOverlay.hidden) {
+          closeShop();
+          return;
+        }
+        keys.add(event.key);
+        if (event.key === "Enter" && !running && shopOverlay.hidden) startGame();
+      });
+      window.addEventListener("keyup", (event) => keys.delete(event.key));
+      window.addEventListener("blur", () => {
+        keys.clear();
+        touch.x = 0;
+        touch.y = 0;
+        touch.fire = false;
+        joystickPointerId = null;
+        joystick.classList.remove("pressed");
+        joystick.style.setProperty("--joy-x", "0px");
+        joystick.style.setProperty("--joy-y", "0px");
+      });
+
+      startButton.addEventListener("click", startGame);
+      shopButton.addEventListener("click", openShop);
+      closeShopButton.addEventListener("click", closeShop);
+      shopOverlay.querySelectorAll(".buy-upgrade").forEach((button) => {
+        button.addEventListener("click", () => buyUpgrade(button.dataset.upgrade));
+      });
+      fullscreenButton.addEventListener("click", async () => {
+        if (!game.requestFullscreen) {
+          controllerStatus.textContent = "Vollbild wird von diesem Browser nicht unterstützt.";
+          return;
+        }
+        try {
+          if (!document.fullscreenElement) {
+            await game.requestFullscreen();
+          } else {
+            await document.exitFullscreen?.();
+          }
+        } catch {
+          controllerStatus.textContent = "Vollbild wird von diesem Browser nicht unterstützt.";
+        }
+      });
+      document.addEventListener("fullscreenchange", () => {
+        fullscreenButton.textContent = document.fullscreenElement
+          ? "Vollbild beenden"
+          : "Vollbild";
+        resizeCanvas();
+      });
+
+      window.addEventListener("gamepadconnected", (event) => {
+        controllerStatus.textContent = `Controller verbunden: ${event.gamepad.id}`;
+      });
+      window.addEventListener("gamepaddisconnected", () => {
+        controllerStatus.textContent = "Controller getrennt. Touch und Tastatur funktionieren weiter.";
+      });
+      window.addEventListener("resize", resizeCanvas);
+      updateStats();
+      updateShop();
+      resizeCanvas();
+      requestAnimationFrame((now) => {
+        lastTime = now;
+        frame(now);
+      });
+    </script>
+  </body>
+</html>
