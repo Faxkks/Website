@@ -5,81 +5,127 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Die Spielebibliothek: Zahlenraten, Zombie-Alarm und mehr."
+      content="Entdecke Formel-GP 3D, Zombie-Alarm und Zahlenraten in deiner Spielebibliothek."
     />
-    <title>Spielebibliothek</title>
+    <meta name="theme-color" content="#0b1020" />
+    <title>Arcade Box – Spielebibliothek</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body class="library-page">
     <header class="header">
-      <a class="brand" href="index.html">Meine Spiele</a>
+      <a class="brand" href="index.html" aria-label="Arcade Box Startseite">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>ARCADE<span class="brand-accent">BOX</span></span>
+      </a>
       <nav aria-label="Hauptnavigation">
         <a href="#games">Spiele</a>
-        <a href="zombie.html">Zombie-Alarm</a>
+        <a href="renngame.html">Formel-GP 3D</a>
+        <a class="nav-cta" href="zombie.html">Zombie-Alarm <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
 
     <main>
-      <section class="hero">
-        <p class="eyebrow">Willkommen</p>
-        <h1>Spielebibliothek</h1>
-        <p class="hero-text">
-          Such dir ein Spiel aus und leg direkt los. Neue Spiele findest du
-          später ebenfalls hier.
-        </p>
-        <a class="button" href="#games">Spiele ansehen</a>
+      <section class="hero library-hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="status-dot"></span> DEIN SPIELHUB</p>
+          <h1>Dein nächstes<br /><span>Spiel beginnt hier.</span></h1>
+          <p class="hero-text">
+            Von der Rennstrecke bis zur Zombie-Arena – such dir deine nächste
+            Herausforderung aus und spiel direkt los.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="#games">Spiele entdecken <span aria-hidden="true">↓</span></a>
+            <span class="hero-note">3 Spiele · sofort spielbar</span>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="visual-topline"><span>ARCADE / 01</span><span>LIVE</span></div>
+          <svg class="track-illustration" viewBox="0 0 440 250" fill="none">
+            <path d="M56 178c31-42 45-107 105-107 32 0 47 35 73 35 28 0 35-40 73-40 53 0 38 63 77 63 21 0 29-19 41-32" stroke="url(#track-glow)" stroke-width="31" stroke-linecap="round" />
+            <path d="M56 178c31-42 45-107 105-107 32 0 47 35 73 35 28 0 35-40 73-40 53 0 38 63 77 63 21 0 29-19 41-32" stroke="#f8fafc" stroke-opacity=".88" stroke-width="2" stroke-dasharray="7 8" stroke-linecap="round" />
+            <circle cx="56" cy="178" r="8" fill="#bef264" />
+            <circle cx="425" cy="97" r="8" fill="#fb4b4e" />
+            <defs>
+              <linearGradient id="track-glow" x1="55" y1="70" x2="417" y2="176" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#bef264" stop-opacity=".2" />
+                <stop offset="1" stop-color="#fb4b4e" stop-opacity=".25" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="visual-caption"><span>FORMEL-GP 3D</span><span>MONACO · BAHRAIN</span></div>
+        </div>
       </section>
 
-      <section class="game-library" id="games" aria-label="Spiele">
-        <a class="game-card zombie-card" href="zombie.html">
-          <span class="game-icon" aria-hidden="true">🧟</span>
-          <span class="game-card-content">
-            <span class="game-card-title">Zombie-Alarm</span>
-            <span class="game-card-description">
-              Überlebe Zombie-Wellen, sammle Münzen und verbessere deine
-              Ausrüstung.
-            </span>
-            <span class="game-card-action">Zombie-Spiel öffnen →</span>
-          </span>
-        </a>
+      <section class="library-section" aria-labelledby="games-title">
+        <div class="library-heading" id="games">
+          <div>
+            <p class="eyebrow">WÄHLE DEIN SPIEL</p>
+            <h2 id="games-title">Die Spielebibliothek</h2>
+          </div>
+          <span class="game-count"><span class="status-dot"></span> 03 SPIELE VERFÜGBAR</span>
+        </div>
 
-        <a class="game-card number-card" href="zahlenraten.html">
-          <span class="game-icon" aria-hidden="true">🔢</span>
-          <span class="game-card-content">
-            <span class="game-card-title">Zahlenraten</span>
-            <span class="game-card-description">
-              Errate die geheime Zahl zwischen 1 und 20 in höchstens sechs
-              Versuchen.
+        <div class="game-library" aria-label="Spiele">
+          <a class="game-card racing-card" href="renngame.html">
+            <span class="racing-art" aria-hidden="true">
+              <span class="art-label">01 / RACING</span>
+              <span class="art-track"></span>
+              <span class="art-car">🏎️</span>
+              <span class="art-speed">3D <span>•</span> GP</span>
             </span>
-            <span class="game-card-action">Zahlenraten öffnen →</span>
-          </span>
-        </a>
+            <span class="game-card-content">
+              <span class="card-kicker">RENNEN · 3D</span>
+              <span class="game-card-title">Formel-GP 3D</span>
+              <span class="game-card-description">
+                Übernimm das Steuer: Grand Prix und Zeitfahren mit dynamischer
+                Kamera auf Monaco und Bahrain.
+              </span>
+              <span class="game-tags"><span>STRECKENKARTE</span><span>TOUCH &amp; CONTROLLER</span></span>
+              <span class="game-card-action">Rennen starten <span aria-hidden="true">→</span></span>
+            </span>
+          </a>
 
-        <a class="game-card racing-card" href="renngame.html">
-          <span class="game-icon" aria-hidden="true">🏎️</span>
-          <span class="game-card-content">
-            <span class="game-card-title">Formel-GP 3D</span>
-            <span class="game-card-description">
-              Fahre Monaco oder Bahrain mit dynamischer Kamera und 3D-Streckenübersicht.
+          <a class="game-card zombie-card" href="zombie.html">
+            <span class="game-icon zombie-icon" aria-hidden="true">🧟</span>
+            <span class="game-card-content">
+              <span class="card-kicker">ACTION · SURVIVAL</span>
+              <span class="game-card-title">Zombie-Alarm</span>
+              <span class="game-card-description">
+                Überlebe Zombie-Wellen, sammle Münzen und verbessere deine Ausrüstung.
+              </span>
+              <span class="game-card-action">Arena betreten <span aria-hidden="true">→</span></span>
             </span>
-            <span class="game-card-action">Rennen starten →</span>
-          </span>
-        </a>
+          </a>
 
-        <article class="game-card coming-soon">
-          <span class="game-icon" aria-hidden="true">＋</span>
-          <span class="game-card-content">
-            <span class="game-card-title">Mehr Spiele</span>
-            <span class="game-card-description">
-              Neue Spiele werden hier in der Bibliothek ergänzt.
+          <a class="game-card number-card" href="zahlenraten.html">
+            <span class="game-icon number-icon" aria-hidden="true">123</span>
+            <span class="game-card-content">
+              <span class="card-kicker">RÄTSEL · KURZRUNDE</span>
+              <span class="game-card-title">Zahlenraten</span>
+              <span class="game-card-description">
+                Finde die geheime Zahl von 1 bis 20 – mit höchstens sechs Versuchen.
+              </span>
+              <span class="game-card-action">Herausforderung starten <span aria-hidden="true">→</span></span>
             </span>
-          </span>
-        </article>
+          </a>
+
+          <article class="game-card coming-soon">
+            <span class="game-icon more-icon" aria-hidden="true">＋</span>
+            <span class="game-card-content">
+              <span class="card-kicker">BALD MEHR</span>
+              <span class="game-card-title">Dein nächstes Spiel</span>
+              <span class="game-card-description">
+                Neue Herausforderungen findest du hier in der Bibliothek.
+              </span>
+            </span>
+          </article>
+        </div>
       </section>
     </main>
 
     <footer>
-      <p>&copy; <span id="year"></span> Meine Spiele</p>
+      <p>&copy; <span id="year"></span> Arcade Box <span class="footer-divider">·</span> Deine Spiele, dein nächster Highscore.</p>
     </footer>
     <script src="script.js?v=2"></script>
   </body>
