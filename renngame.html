@@ -621,20 +621,31 @@
           uniform mat4 uViewProjection;
           varying vec3 vColor;
           varying float vFogDepth;
+          varying vec3 vWorldPosition;
           void main() {
             vColor = aColor;
             gl_Position = uViewProjection * vec4(aPosition, 1.0);
             vFogDepth = gl_Position.z / gl_Position.w;
+            vWorldPosition = aPosition;
           }
         `;
         const FRAGMENT_SHADER = `
           precision mediump float;
           varying vec3 vColor;
           varying float vFogDepth;
+          varying vec3 vWorldPosition;
           uniform vec3 uFogColor;
           void main() {
+            vec3 color = vColor;
+            if (vWorldPosition.y > -0.02 && vWorldPosition.y < 0.25) {
+              float grain = fract(sin(dot(vWorldPosition.xz, vec2(12.9898, 78.233))) * 43758.5453);
+              float wear = 0.96 + grain * 0.08;
+              color *= wear;
+              float laneLine = smoothstep(4.0, 5.0, abs(sin(vWorldPosition.x * 0.8)));
+              color *= 0.985 + laneLine * 0.015;
+            }
             float fog = smoothstep(0.9982, 0.9997, vFogDepth);
-            gl_FragColor = vec4(mix(vColor, uFogColor, fog), 1.0);
+            gl_FragColor = vec4(mix(color, uFogColor, fog), 1.0);
           }
         `;
 
@@ -1011,14 +1022,14 @@
           }
         }
 
-        function addWheel(mesh, center, radius, width, yaw) {
+        function addWheel(mesh, center, radius, width, yaw, spin = 0) {
           const segments = 14;
           const point = (side, angle, ringRadius = radius) =>
             pointAt(center, side * width / 2, Math.cos(angle) * ringRadius, Math.sin(angle) * ringRadius, yaw);
 
           for (let segment = 0; segment < segments; segment += 1) {
-            const a = (segment / segments) * Math.PI * 2;
-            const b = ((segment + 1) / segments) * Math.PI * 2;
+            const a = spin + (segment / segments) * Math.PI * 2;
+            const b = spin + ((segment + 1) / segments) * Math.PI * 2;
             addQuad(mesh, point(-1, a), point(1, a), point(1, b), point(-1, b), [0.035, 0.04, 0.05]);
             for (const side of [-1, 1]) {
               const hub = point(side, 0, 0);
@@ -1051,6 +1062,21 @@
             const seaStart = mapHalfX + 80;
             addQuad(mesh, [-skyHalfX, -0.94, -skyHalfZ], [-seaStart, -0.94, -skyHalfZ], [-seaStart, -0.94, skyHalfZ], [-skyHalfX, -0.94, skyHalfZ], sea);
             addQuad(mesh, [seaStart, -0.94, -skyHalfZ], [skyHalfX, -0.94, -skyHalfZ], [skyHalfX, -0.94, skyHalfZ], [seaStart, -0.94, skyHalfZ], sea);
+            for (let index = 0; index < 18; index += 1) {
+              const x = -seaStart - 45 - (index % 6) * 38;
+              const z = -skyHalfZ + 80 + index * 105;
+              const boatColor = index % 3 ? [0.95, 0.95, 0.91] : [0.72, 0.12, 0.1];
+              addBox(mesh, [x, -0.35, z], [12, 1.2, 28], boatColor);
+              addBox(mesh, [x, 1.2, z - 2], [7, 3.2, 12], [0.86, 0.89, 0.88]);
+              addBox(mesh, [x, 4.1, z - 4], [0.25, 5.8, 0.25], [0.18, 0.21, 0.24]);
+            }
+            for (let index = 0; index < 24; index += 1) {
+              const progress = (index / 24) * gameLength;
+              for (const side of [-1, 1]) {
+                const point = trackPoint(progress, side * (roadHalfWidth + 8));
+                addBox(mesh, [point.x, 0.48, point.z], [0.45, 0.96, 3], [0.86, 0.88, 0.86], point.yaw);
+              }
+            }
           }
 
           for (let segment = 0; segment < trackSegments; segment += 1) {
@@ -1184,6 +1210,20 @@
                 addBox(mesh, { x: rail[0], y: rail[1], z: rail[2] }, [standWidth * 0.88, 0.7, 0.5], [0.74, 0.35 + row * 0.035, 0.16], point.yaw);
               }
             }
+            for (let index = 0; index < 20; index += 1) {
+              const progress = (index / 20) * gameLength;
+              for (const side of [-1, 1]) {
+                const point = trackPoint(progress, side * (roadHalfWidth + 16));
+                addQuad(
+                  mesh,
+                  [point.x - 8, 0.06, point.z - 8],
+                  [point.x + 8, 0.06, point.z - 8],
+                  [point.x + 8, 0.06, point.z + 8],
+                  [point.x - 8, 0.06, point.z + 8],
+                  [0.72, 0.5, 0.28],
+                );
+              }
+            }
             for (let index = 0; index < 12; index += 1) {
               const side = index % 2 ? -1 : 1;
               const point = trackPoint((index / 12) * gameLength, side * (roadHalfWidth + 30));
@@ -1290,7 +1330,14 @@
 
             for (const frontBack of [-1, 1]) {
               const wheel = pointAt(center, side * 1.02, 0.35, frontBack * 1.43, point.yaw);
-              addWheel(mesh, { x: wheel[0], y: wheel[1], z: wheel[2] }, 0.35, 0.34, point.yaw);
+              addWheel(
+                mesh,
+                { x: wheel[0], y: wheel[1], z: wheel[2] },
+                0.35,
+                0.34,
+                point.yaw,
+                raceTime * (isPlayer ? 8 : 7) + car.progress * 3,
+              );
               const suspension = pointAt(center, side * 0.78, 0.4, frontBack * 1.4, point.yaw);
               addBox(mesh, { x: suspension[0], y: suspension[1], z: suspension[2] }, [0.08, 0.08, 1.05], [0.12, 0.14, 0.16], point.yaw);
             }
@@ -1552,14 +1599,14 @@
           const current = trackPoint(player.progress, player.lane);
           const forward = current.tangent;
           const camera = [
-            current.x - forward[0] * 11,
-            5.2 + current.y,
-            current.z - forward[2] * 11,
+            current.x - forward[0] * 13,
+            5.8 + current.y,
+            current.z - forward[2] * 13,
           ];
           const target = [
-            current.x + forward[0] * 15,
-            1.1,
-            current.z + forward[2] * 15,
+            current.x + forward[0] * 22,
+            1.35,
+            current.z + forward[2] * 22,
           ];
           const projection = perspective(
             Math.PI / 3.55,
