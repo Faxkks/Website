@@ -561,6 +561,10 @@
           <span id="boost" class="hud-value">100%</span>
         </div>
         <div class="hud-item">
+          <span class="hud-label">Grip</span>
+          <span id="grip" class="hud-value">100%</span>
+        </div>
+        <div class="hud-item">
           <span class="hud-label">Bestzeit</span>
           <span id="best-time" class="hud-value">--:--.-</span>
         </div>
@@ -670,6 +674,7 @@
           position: document.querySelector("#position"),
           time: document.querySelector("#time"),
           boost: document.querySelector("#boost"),
+          grip: document.querySelector("#grip"),
           bestTime: document.querySelector("#best-time"),
           trackName: document.querySelector("#track-name"),
         };
@@ -867,7 +872,11 @@
         let lapsToWin = 3;
         const keys = new Set();
         const touch = { left: false, right: false, gas: false, brake: false, boost: false };
-        const player = { progress: 0, lane: 0, speed: 0, boost: 100, heading: 0, steer: 0 };
+        const player = {
+          progress: 0, lane: 0, speed: 0, boost: 100, heading: 0, steer: 0,
+          slip: 0, lateral: 0, onTrack: true,
+          grip: 1,
+        };
         let bestLapTime = null;
         let lastCompletedLap = 0;
         let lapStartedAt = 0;
@@ -886,6 +895,7 @@
         let viewportWidth = 0;
         let viewportHeight = 0;
         let deviceScale = 1;
+        let smoothCamera = null;
 
         function vectorLength(vector) {
           return Math.hypot(vector[0], vector[1], vector[2]);
@@ -1908,6 +1918,10 @@
           player.boost = 100;
           player.heading = 0;
           player.steer = 0;
+          player.slip = 0;
+          player.lateral = 0;
+          player.onTrack = true;
+          player.grip = 1;
           raceTime = 0;
           lastCompletedLap = 0;
           lapStartedAt = 0;
@@ -1998,6 +2012,7 @@
           ui.position.textContent = `${racePosition()} / ${raceMode === "grand-prix" ? opponents.length + 1 : 1}`;
           ui.time.textContent = formatTime(raceTime);
           ui.boost.textContent = `${Math.round(player.boost)}%`;
+          ui.grip.textContent = `${Math.round(player.grip * 100)}%`;
           ui.bestTime.textContent = bestLapTime === null ? "--:--.-" : formatTime(bestLapTime);
           ui.trackName.textContent = trackSettings[selectedTrack].label;
         }
@@ -2014,36 +2029,66 @@
           const boosting = keys.has(" ") || keys.has("Shift") || touch.boost || gamepad.boost;
           const boostActive = boosting && throttle > 0 && player.boost > 0;
           const maximumSpeed = boostActive ? 98 : 92;
+          const upcomingCurvature = (
+            Math.abs(trackCurvature(player.progress)) +
+            Math.abs(trackCurvature(player.progress + 0.018)) * 0.75 +
+            Math.abs(trackCurvature(player.progress + 0.035)) * 0.45
+          ) / 2.2;
+          const cornerLimit = upcomingCurvature > 0.0001
+            ? Math.sqrt(Math.max(20, 32 / upcomingCurvature))
+            : maximumSpeed;
+          const surfaceLimit = maximumSpeed * Math.max(0.42, 1 - upcomingCurvature * 16);
+          const safeSpeed = Math.min(cornerLimit, surfaceLimit);
 
-          if (throttle > 0) player.speed += 11 * throttle * delta;
-          else player.speed -= (0.8 + player.speed * player.speed * 0.00016) * delta;
-          if (braking > 0) player.speed -= 36 * braking * delta;
+          if (throttle > 0) {
+            const torqueFalloff = 1 - Math.pow(player.speed / maximumSpeed, 2) * 0.42;
+            player.speed += 12.5 * throttle * Math.max(0.38, torqueFalloff) * delta;
+          } else {
+            player.speed -= (0.9 + player.speed * player.speed * 0.00012) * delta;
+          }
+          if (braking > 0) {
+            const brakeGrip = Math.max(0.55, 1 - Math.abs(player.steer) * 0.32);
+            const brakeForce = 34 * braking * brakeGrip * (1 - player.speed / maximumSpeed * 0.15);
+            player.speed -= brakeForce * delta;
+          }
           if (boostActive) {
-            player.speed += 8 * delta;
+            player.speed += 10 * delta;
             player.boost = Math.max(0, player.boost - 32 * delta);
           } else {
             player.boost = Math.min(100, player.boost + 8 * delta);
           }
 
+          if (braking > 0 || Math.abs(player.steer) > 0.35) {
+            const cornerSpeedPenalty = Math.max(0, player.speed - safeSpeed);
+            player.speed -= cornerSpeedPenalty * 0.7 * delta;
+          }
           player.speed = Math.max(0, Math.min(maximumSpeed, player.speed));
           player.steer += (steer - player.steer) * Math.min(1, delta * 8);
           const steeringAngle = player.steer * 0.42;
           const wheelbase = 3.6;
           const commandedYawRate = (player.speed / wheelbase) * Math.tan(steeringAngle);
           const lateralAcceleration = player.speed * commandedYawRate;
-          const grip = Math.min(1, 42 / Math.max(Math.abs(lateralAcceleration), 0.001));
+          const onTrack = Math.abs(player.lane) <= roadHalfWidth - 0.7;
+          const gripLimit = onTrack ? 46 : 28;
+          const tireDemand = Math.abs(lateralAcceleration);
+          const grip = Math.min(1, gripLimit / Math.max(tireDemand, 0.001));
+          player.grip += (grip - player.grip) * Math.min(1, delta * 8);
           const actualYawRate = commandedYawRate * grip;
           const curvature = trackCurvature(player.progress);
           const pathScale = Math.max(0.25, 1 - curvature * player.lane);
           const forwardSpeed = (player.speed * Math.cos(player.heading)) / pathScale;
 
+          player.lateral += (lateralAcceleration - player.lateral) * Math.min(1, delta * 5);
+          player.slip += ((grip < 0.82 ? 1 - grip : 0) - player.slip) * Math.min(1, delta * 7);
           player.heading = wrappedAngle(
             player.heading + (actualYawRate - curvature * forwardSpeed) * delta,
           );
-          player.lane += player.speed * Math.sin(player.heading) * delta;
+          const slide = player.slip * player.steer * player.speed * 0.018;
+          player.lane += (player.speed * Math.sin(player.heading) + slide) * delta;
           player.lane = Math.max(-roadHalfWidth - 8, Math.min(roadHalfWidth + 8, player.lane));
-          if (Math.abs(player.lane) > roadHalfWidth - 0.7) {
-            const runoffPenalty = Math.abs(player.lane) > roadHalfWidth + 0.7 ? 34 : 12;
+          player.onTrack = Math.abs(player.lane) <= roadHalfWidth - 0.7;
+          if (!player.onTrack) {
+            const runoffPenalty = Math.abs(player.lane) > roadHalfWidth + 0.7 ? 38 : 14;
             player.speed = Math.max(0, player.speed - runoffPenalty * delta);
           }
           player.progress += (Math.max(0, forwardSpeed) / averageTrackRadius) * delta;
@@ -2095,11 +2140,19 @@
           const current = trackPoint(player.progress, player.lane);
           current.yaw += player.heading;
           const forward = [Math.sin(current.yaw), 0, Math.cos(current.yaw)];
-          const camera = [
-            current.x - forward[0] * 9.5,
-            4.8 + current.y,
-            current.z - forward[2] * 9.5,
+          const speedRatio = Math.max(0, player.speed / 92);
+          const chaseDistance = 9.5 + speedRatio * 2.8;
+          const desiredCamera = [
+            current.x - forward[0] * chaseDistance,
+            4.8 + current.y + speedRatio * 0.15,
+            current.z - forward[2] * chaseDistance,
           ];
+          if (!smoothCamera) smoothCamera = desiredCamera.slice();
+          const cameraFollow = 1 - Math.pow(0.002, Math.min(0.04, (now - lastFrame) / 1000 || 0.016));
+          smoothCamera = smoothCamera.map((value, index) =>
+            value + (desiredCamera[index] - value) * cameraFollow,
+          );
+          const camera = smoothCamera;
           const target = [
             current.x + forward[0] * 22,
             1.35,

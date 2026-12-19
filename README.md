@@ -12,8 +12,9 @@ Die Startseite ist eine Bibliothek, von der aus du die Spiele öffnest.
 Formel-GP 3D bietet Grand Prix und Zeitfahren auf vereinfachten Layouts von
 Monaco (3,337 km) und Bahrain (5,412 km). Streckenlänge, Fahrzeuggröße und
 Umgebung sind daran angepasst. Die Fahrphysik berücksichtigt Lenkwinkel,
-Kurvengrip und Auslaufzonen; Geschwindigkeit, Gang und Drehzahl werden im HUD
-angezeigt. Das Spiel ist stumm und unterstützt Touch, Tastatur und Controller.
+Kurvengrip, Bremslast, Auslaufzonen und vorausliegende Kurvengrenzen. Das HUD
+zeigt Geschwindigkeit, Gang, Drehzahl und aktuellen Reifen-Grip an. Das Spiel ist
+stumm und unterstützt Touch, Tastatur und Controller.
 
 Die Streckenkarte und Kurvenpositionen sind schematisch angenähert, nicht
 vermessene 1:1-Streckenkopien. Autos und Umgebung sind prozedural erstellte,
