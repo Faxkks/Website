@@ -11,11 +11,15 @@ Die Startseite ist eine Bibliothek, von der aus du die Spiele öffnest.
 
 Formel-GP 3D bietet Grand Prix und Zeitfahren auf vereinfachten Layouts von
 Monaco (3,337 km) und Bahrain (5,412 km). Streckenlänge, Fahrzeuggröße und
-Umgebung sind daran angepasst. Das Spiel ist stumm und unterstützt Touch,
-Tastatur und Controller.
+Umgebung sind daran angepasst. Die Fahrphysik berücksichtigt Lenkwinkel,
+Kurvengrip und Auslaufzonen; Geschwindigkeit, Gang und Drehzahl werden im HUD
+angezeigt. Das Spiel ist stumm und unterstützt Touch, Tastatur und Controller.
 
 Die Streckenkarte und Kurvenpositionen sind schematisch angenähert, nicht
-vermessene 1:1-Streckenkopien.
+vermessene 1:1-Streckenkopien. Autos und Umgebung sind prozedural erstellte,
+stilisierte Modelle. Das zusätzliche Fahrzeug-Asset „Ferrari F1-75“ stammt von
+Sketcher und ist als CC-BY-NC-4.0 ausgewiesen; die Lizenz und Attribution liegen
+unter `assets/cars/LICENSE.txt`.
 
 Für die lokale Vorschau starte einen Server:
 

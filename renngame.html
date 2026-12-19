@@ -537,6 +537,14 @@
           <span id="speed" class="hud-value">0 km/h</span>
         </div>
         <div class="hud-item">
+          <span class="hud-label">Gang</span>
+          <span id="gear" class="hud-value">N</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Drehzahl</span>
+          <span id="rpm" class="hud-value">4.000 rpm</span>
+        </div>
+        <div class="hud-item">
           <span class="hud-label">Runde</span>
           <span id="lap" class="hud-value">1 / 3</span>
         </div>
@@ -619,6 +627,12 @@
       <p id="controller-status" aria-live="polite">
         Touch, Tastatur und Controller werden unterstützt.
       </p>
+      <p class="controls-hint" style="margin: 4px 0 0; font-size: 0.72rem;">
+        Fahrzeugmodell:
+        <a href="assets/cars/LICENSE.txt" style="color:#93c5fd;">
+          „Ferrari F1-75“ von Sketcher, CC-BY-NC-4.0
+        </a>
+      </p>
 
       <section class="touch-controls" aria-label="Touch-Steuerung">
         <div class="steering">
@@ -650,6 +664,8 @@
         const trackCards = [...document.querySelectorAll("[data-track]")];
         const ui = {
           speed: document.querySelector("#speed"),
+          gear: document.querySelector("#gear"),
+          rpm: document.querySelector("#rpm"),
           lap: document.querySelector("#lap"),
           position: document.querySelector("#position"),
           time: document.querySelector("#time"),
@@ -691,7 +707,9 @@
             vec3 color = vColor;
             if (vWorldPosition.y > -0.02 && vWorldPosition.y < 0.25) {
               float grain = fract(sin(dot(vWorldPosition.xz, vec2(12.9898, 78.233))) * 43758.5453);
-              float wear = 0.96 + grain * 0.08;
+              float fineGrain = sin(vWorldPosition.x * 24.0 + vWorldPosition.z * 31.0) *
+                sin(vWorldPosition.z * 19.0 - vWorldPosition.x * 13.0);
+              float wear = 0.94 + grain * 0.08 + fineGrain * 0.025;
               color *= wear;
               float laneLine = smoothstep(4.0, 5.0, abs(sin(vWorldPosition.x * 0.8)));
               color *= 0.985 + laneLine * 0.015;
@@ -820,7 +838,7 @@
         let lapsToWin = 3;
         const keys = new Set();
         const touch = { left: false, right: false, gas: false, brake: false, boost: false };
-        const player = { progress: 0, lane: 0, speed: 0, boost: 100 };
+        const player = { progress: 0, lane: 0, speed: 0, boost: 100, heading: 0, steer: 0 };
         let bestLapTime = null;
         let lastCompletedLap = 0;
         let lapStartedAt = 0;
@@ -974,6 +992,20 @@
             tangent,
             yaw: Math.atan2(tangent[0], tangent[2]),
           };
+        }
+
+        function wrappedAngle(angle) {
+          return Math.atan2(Math.sin(angle), Math.cos(angle));
+        }
+
+        function trackCurvature(progress) {
+          const sample = 0.002;
+          const before = trackPoint(progress - sample);
+          const after = trackPoint(progress + sample);
+          const distance = Math.hypot(after.x - before.x, after.z - before.z);
+          return distance > 0
+            ? wrappedAngle(after.yaw - before.yaw) / distance
+            : 0;
         }
 
         let trackMapRoute = [];
@@ -1191,7 +1223,7 @@
         }
 
         function addWheel(mesh, center, radius, width, yaw, spin = 0) {
-          const segments = 10;
+          const segments = 16;
           const point = (side, angle, ringRadius = radius) =>
             pointAt(center, side * width / 2, Math.cos(angle) * ringRadius, Math.sin(angle) * ringRadius, yaw);
 
@@ -1201,10 +1233,164 @@
             addQuad(mesh, point(-1, a), point(1, a), point(1, b), point(-1, b), [0.035, 0.04, 0.05]);
             for (const side of [-1, 1]) {
               const hub = point(side, 0, 0);
-              addTriangle(mesh, hub, point(side, a, 0.25), point(side, b, 0.25), [0.48, 0.53, 0.58]);
+              addTriangle(mesh, hub, point(side, a, 0.25), point(side, b, 0.25), [0.2, 0.23, 0.26]);
+              addQuad(
+                mesh,
+                point(side, a, 0.25),
+                point(side, a, 0.16),
+                point(side, b, 0.16),
+                point(side, b, 0.25),
+                [0.58, 0.61, 0.64],
+              );
             }
           }
         }
+
+        let publicAssetMesh = null;
+        let publicAssetLoaded = false;
+
+          function parsePublicAssetMaterials(materialText) {
+            const materials = new Map();
+            let name = null;
+            for (const line of materialText.split(/\r?\n/)) {
+              const [keyword, ...values] = line.trim().split(/\s+/);
+              if (keyword === "newmtl") {
+                name = values.join(" ");
+              } else if (keyword === "Kd" && name) {
+                const rgb = values.slice(0, 3).map((value) => Number(value));
+                if (rgb.every(Number.isFinite)) materials.set(name, rgb);
+              }
+            }
+            return materials;
+          }
+
+          function fallbackPublicAssetMaterial(name) {
+            const key = name.toLowerCase();
+            if (key.includes("red") || key.includes("yellow") || key.includes("2022")) {
+              return [0.72, 0.055, 0.045];
+            }
+            if (key.includes("carbon") || key.includes("black") || key.includes("tire") || key.includes("wheel")) {
+              return [0.035, 0.04, 0.045];
+            }
+            if (key.includes("chrome") || key.includes("metal") || key.includes("rim")) {
+              return [0.58, 0.61, 0.64];
+            }
+            if (key.includes("white")) return [0.86, 0.86, 0.82];
+            if (key.includes("glass") || key.includes("clear")) return [0.12, 0.24, 0.32];
+            return [0.34, 0.36, 0.39];
+          }
+
+          function parsePublicAssetObj(objectText, materialText) {
+            const materials = parsePublicAssetMaterials(materialText);
+            const vertices = [];
+            const triangles = [];
+            let currentMaterial = "DEFAULT";
+            for (const line of objectText.split(/\r?\n/)) {
+              const [keyword, ...values] = line.trim().split(/\s+/);
+              if (keyword === "v") {
+                vertices.push(values.slice(0, 3).map((value) => Number(value)));
+              } else if (keyword === "usemtl") {
+                currentMaterial = values.join(" ");
+              } else if (keyword === "f" && values.length >= 3) {
+                const face = values.map((value) => {
+                  const index = Number(value.split("/")[0]);
+                  return index > 0 ? index - 1 : vertices.length + index;
+                });
+                const color = materials.get(currentMaterial) ||
+                  fallbackPublicAssetMaterial(currentMaterial);
+                for (let index = 1; index < face.length - 1; index += 1) {
+                  triangles.push([vertices[face[0]], vertices[face[index]], vertices[face[index + 1]], color]);
+                }
+              }
+            }
+            const mesh = createMesh();
+            for (const [a, b, c, color] of triangles) {
+              addTriangle(mesh, a, b, c, color);
+            }
+            return new Float32Array(mesh);
+          }
+
+          async function loadPublicAssetCar() {
+            if (publicAssetLoaded) return;
+            publicAssetLoaded = true;
+            try {
+              const [objectResponse, materialResponse] = await Promise.all([
+                fetch("assets/cars/f1-75.obj"),
+                fetch("assets/cars/f1-75.mtl"),
+              ]);
+              if (!objectResponse.ok || !materialResponse.ok) throw new Error("Das öffentliche Fahrzeugmodell konnte nicht geladen werden.");
+              const [objectText, materialText] = await Promise.all([
+                objectResponse.text(),
+                materialResponse.text(),
+              ]);
+              publicAssetMesh = parsePublicAssetObj(objectText, materialText);
+              controllerStatus.textContent =
+                `Öffentliches Ferrari-F1-75-Asset geladen (${publicAssetMesh.length / 18} Dreiecke).`;
+            } catch (error) {
+              publicAssetMesh = null;
+              controllerStatus.textContent = "Öffentliches Fahrzeugmodell nicht geladen; eigenes Modell wird verwendet.";
+            }
+          }
+
+          function addPublicAssetCar(mesh, car, teamColor, isPlayer = false) {
+            if (!publicAssetMesh) return false;
+            const point = trackPoint(car.progress, car.lane);
+            point.yaw += car.heading || 0;
+            const baseY = 0.1 + (isPlayer ? Math.sin(raceTime * 18) * 0.035 : 0);
+            const center = { x: point.x, y: baseY, z: point.z };
+            addCarShadow(mesh, point);
+            for (let index = 0; index < publicAssetMesh.length; index += 18) {
+              const original = [];
+                const assetScale = 1.18;
+              for (let vertex = 0; vertex < 3; vertex += 1) {
+                const offset = index + vertex * 6;
+                const local = [
+                    publicAssetMesh[offset] * assetScale,
+                    publicAssetMesh[offset + 1] * assetScale,
+                    publicAssetMesh[offset + 2] * assetScale,
+                ];
+                let color = [
+                  publicAssetMesh[offset + 3],
+                  publicAssetMesh[offset + 4],
+                  publicAssetMesh[offset + 5],
+                ];
+                if (!isPlayer) {
+                  color = mixColor(color, teamColor, 0.34);
+                }
+                original.push(pointAt(center, local[0], local[1], local[2], point.yaw));
+                original[vertex].push(color);
+              }
+              addTriangle(
+                mesh,
+                original[0].slice(0, 3),
+                original[1].slice(0, 3),
+                original[2].slice(0, 3),
+                original[0][3],
+              );
+            }
+            for (const side of [-1, 1]) {
+              for (const frontBack of [-1, 1]) {
+                const wheel = pointAt(center, side * 1.02, 0.36, frontBack * 1.75, point.yaw);
+                addWheel(
+                  mesh,
+                  { x: wheel[0], y: wheel[1], z: wheel[2] },
+                  0.36,
+                  0.38,
+                  point.yaw + (frontBack > 0 ? (car.steer || 0) * 0.24 : 0),
+                  car.progress * averageTrackRadius / 0.36,
+                );
+              }
+            }
+            addBox(mesh, { x: point.x, y: baseY + 1.18, z: point.z - 2.03 }, [1.95, 0.13, 0.38], teamColor, point.yaw);
+            addBox(mesh, { x: point.x, y: baseY + 0.96, z: point.z - 0.18 }, [0.92, 0.1, 0.84], [0.05, 0.09, 0.11], point.yaw);
+            addSphere(
+              mesh,
+              pointAt(center, 0, 1.02, -0.18, point.yaw),
+              0.23,
+              isPlayer ? [0.98, 0.82, 0.24] : [0.85, 0.88, 0.91],
+            );
+            return true;
+          }
 
         function buildWorld() {
           const mesh = createMesh();
@@ -1541,7 +1727,9 @@
         }
 
         function addCar(mesh, car, color, isPlayer = false) {
+          if (addPublicAssetCar(mesh, car, color, isPlayer)) return;
           const point = trackPoint(car.progress, car.lane);
+          point.yaw += car.heading || 0;
           const baseY = 0.1 + (isPlayer ? Math.sin(raceTime * 18) * 0.035 : 0);
           const center = { x: point.x, y: baseY, z: point.z };
           addCarShadow(mesh, point);
@@ -1552,28 +1740,37 @@
             addBox(mesh, { x: sidePod[0], y: sidePod[1], z: sidePod[2] }, [0.48, 0.38, 1.42], color, point.yaw);
 
             for (const frontBack of [-1, 1]) {
-              const wheel = pointAt(center, side * 1.02, 0.35, frontBack * 1.43, point.yaw);
+              const wheel = pointAt(center, side * 0.86, 0.35, frontBack * 1.68, point.yaw);
               addWheel(
                 mesh,
                 { x: wheel[0], y: wheel[1], z: wheel[2] },
                 0.35,
-                0.34,
-                point.yaw,
-                raceTime * (isPlayer ? 8 : 7) + car.progress * 3,
+                frontBack > 0 ? 0.32 : 0.42,
+                point.yaw + (frontBack > 0 && isPlayer ? car.steer * 0.28 : 0),
+                (car.progress * averageTrackRadius) / 0.35,
               );
-              const suspension = pointAt(center, side * 0.78, 0.4, frontBack * 1.4, point.yaw);
-              addBox(mesh, { x: suspension[0], y: suspension[1], z: suspension[2] }, [0.08, 0.08, 1.05], [0.12, 0.14, 0.16], point.yaw);
+              const suspension = pointAt(center, side * 0.68, 0.4, frontBack * 1.62, point.yaw);
+              addBox(mesh, { x: suspension[0], y: suspension[1], z: suspension[2] }, [0.055, 0.055, 1.05], [0.12, 0.14, 0.16], point.yaw);
             }
 
             const haloLeg = pointAt(center, side * 0.38, 0.85, -0.02, point.yaw);
-            addBox(mesh, { x: haloLeg[0], y: haloLeg[1], z: haloLeg[2] }, [0.1, 0.55, 0.1], [0.1, 0.11, 0.12], point.yaw);
-            const wingEnd = pointAt(center, side * 1.2, 0.2, 2.02, point.yaw);
-            addBox(mesh, { x: wingEnd[0], y: wingEnd[1], z: wingEnd[2] }, [0.12, 0.3, 0.48], color, point.yaw);
+            addBox(mesh, { x: haloLeg[0], y: haloLeg[1], z: haloLeg[2] }, [0.07, 0.55, 0.07], [0.1, 0.11, 0.12], point.yaw);
+            const haloSide = pointAt(center, side * 0.39, 1.15, -0.08, point.yaw);
+            addBox(mesh, { x: haloSide[0], y: haloSide[1], z: haloSide[2] }, [0.07, 0.07, 0.82], [0.1, 0.11, 0.12], point.yaw);
+            const frontEndplate = pointAt(center, side * 0.96, 0.31, 2.12, point.yaw);
+            addBox(mesh, { x: frontEndplate[0], y: frontEndplate[1], z: frontEndplate[2] }, [0.07, 0.38, 0.58], color, point.yaw);
+            const rearEndplate = pointAt(center, side * 0.89, 1.16, -2.04, point.yaw);
+            addBox(mesh, { x: rearEndplate[0], y: rearEndplate[1], z: rearEndplate[2] }, [0.07, 0.64, 0.55], color, point.yaw);
           }
 
-          addBox(mesh, { x: point.x, y: baseY + 0.18, z: point.z + 2.24 }, [2.5, 0.15, 0.55], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.18, z: point.z + 2.24 }, [1.95, 0.11, 0.42], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.3, z: point.z + 2.02 }, [1.8, 0.07, 0.24], color.map((value) => value * 0.82), point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.82, z: point.z + 0.04 }, [0.86, 0.08, 0.9], [0.08, 0.1, 0.12], point.yaw);
           addBox(mesh, { x: point.x, y: baseY + 0.82, z: point.z - 1.96 }, [0.18, 0.76, 0.18], [0.13, 0.14, 0.16], point.yaw);
-          addBox(mesh, { x: point.x, y: baseY + 1.2, z: point.z - 2.04 }, [2.1, 0.15, 0.4], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 1.2, z: point.z - 2.04 }, [1.86, 0.13, 0.36], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 1.34, z: point.z - 2.16 }, [1.72, 0.07, 0.2], color.map((value) => value * 0.78), point.yaw);
+          const tailLight = pointAt(center, 0, 0.53, -1.92, point.yaw);
+          addBox(mesh, { x: tailLight[0], y: tailLight[1], z: tailLight[2] }, [0.12, 0.1, 0.08], [1, 0.08, 0.04], point.yaw);
           addBox(mesh, { x: point.x, y: baseY + 0.5, z: point.z - 0.42 }, [0.7, 0.1, 0.85], [0.04, 0.08, 0.1], point.yaw);
           addSphere(
             mesh,
@@ -1680,6 +1877,8 @@
           player.lane = 0;
           player.speed = 0;
           player.boost = 100;
+          player.heading = 0;
+          player.steer = 0;
           raceTime = 0;
           lastCompletedLap = 0;
           lapStartedAt = 0;
@@ -1738,7 +1937,34 @@
         }
 
         function updateHud() {
-          ui.speed.textContent = `${Math.round(player.speed * 3.6)} km/h`;
+          const speedKmh = player.speed * 3.6;
+          const gear = speedKmh < 18
+            ? 0
+            : speedKmh < 72 ? 1
+              : speedKmh < 112 ? 2
+                : speedKmh < 152 ? 3
+                  : speedKmh < 192 ? 4
+                    : speedKmh < 232 ? 5
+                      : speedKmh < 272 ? 6
+                        : speedKmh < 312 ? 7
+                          : 8;
+          const gearLimits = [
+            [0, 0],
+            [18, 72],
+            [72, 112],
+            [112, 152],
+            [152, 192],
+            [192, 232],
+            [232, 272],
+            [272, 312],
+            [312, 352],
+          ];
+          const [gearStart, gearEnd] = gearLimits[gear];
+          const gearProgress = gear === 0 ? 0 : Math.max(0, Math.min(1, (speedKmh - gearStart) / (gearEnd - gearStart)));
+          const rpm = gear === 0 ? 4000 : 4000 + gearProgress * 11000;
+          ui.speed.textContent = `${Math.round(speedKmh)} km/h`;
+          ui.gear.textContent = gear === 0 ? "N" : String(gear);
+          ui.rpm.textContent = `${(Math.round(rpm / 100) * 100).toLocaleString("de-DE")} rpm`;
           ui.lap.textContent = `${Math.min(lapsToWin, Math.floor(player.progress / gameLength) + 1)} / ${lapsToWin}`;
           ui.position.textContent = `${racePosition()} / ${raceMode === "grand-prix" ? opponents.length + 1 : 1}`;
           ui.time.textContent = formatTime(raceTime);
@@ -1749,10 +1975,11 @@
 
         function update(delta, gamepad) {
           raceTime += delta;
-          const steer =
+          const steer = Math.max(-1, Math.min(1,
             Number(keys.has("ArrowRight") || keys.has("d") || keys.has("D") || touch.right) -
             Number(keys.has("ArrowLeft") || keys.has("a") || keys.has("A") || touch.left) +
-            gamepad.steer;
+            gamepad.steer,
+          ));
           const throttle = Number(keys.has("ArrowUp") || keys.has("w") || keys.has("W") || touch.gas) || gamepad.gas;
           const braking = Number(keys.has("ArrowDown") || keys.has("s") || keys.has("S") || touch.brake) || gamepad.brake;
           const boosting = keys.has(" ") || keys.has("Shift") || touch.boost || gamepad.boost;
@@ -1760,8 +1987,8 @@
           const maximumSpeed = boostActive ? 98 : 92;
 
           if (throttle > 0) player.speed += 11 * throttle * delta;
-          else player.speed -= 1.8 * delta;
-          if (braking > 0) player.speed -= 32 * braking * delta;
+          else player.speed -= (0.8 + player.speed * player.speed * 0.00016) * delta;
+          if (braking > 0) player.speed -= 36 * braking * delta;
           if (boostActive) {
             player.speed += 8 * delta;
             player.boost = Math.max(0, player.boost - 32 * delta);
@@ -1770,12 +1997,27 @@
           }
 
           player.speed = Math.max(0, Math.min(maximumSpeed, player.speed));
-          player.lane += Math.max(-1, Math.min(1, steer)) * (1.2 + player.speed * 0.05) * delta;
-          player.lane = Math.max(-roadHalfWidth - 2.2, Math.min(roadHalfWidth + 2.2, player.lane));
+          player.steer += (steer - player.steer) * Math.min(1, delta * 8);
+          const steeringAngle = player.steer * 0.42;
+          const wheelbase = 3.6;
+          const commandedYawRate = (player.speed / wheelbase) * Math.tan(steeringAngle);
+          const lateralAcceleration = player.speed * commandedYawRate;
+          const grip = Math.min(1, 42 / Math.max(Math.abs(lateralAcceleration), 0.001));
+          const actualYawRate = commandedYawRate * grip;
+          const curvature = trackCurvature(player.progress);
+          const pathScale = Math.max(0.25, 1 - curvature * player.lane);
+          const forwardSpeed = (player.speed * Math.cos(player.heading)) / pathScale;
+
+          player.heading = wrappedAngle(
+            player.heading + (actualYawRate - curvature * forwardSpeed) * delta,
+          );
+          player.lane += player.speed * Math.sin(player.heading) * delta;
+          player.lane = Math.max(-roadHalfWidth - 8, Math.min(roadHalfWidth + 8, player.lane));
           if (Math.abs(player.lane) > roadHalfWidth - 0.7) {
-            player.speed = Math.max(0, player.speed - 18 * delta);
+            const runoffPenalty = Math.abs(player.lane) > roadHalfWidth + 0.7 ? 34 : 12;
+            player.speed = Math.max(0, player.speed - runoffPenalty * delta);
           }
-          player.progress += (player.speed / averageTrackRadius) * delta;
+          player.progress += (Math.max(0, forwardSpeed) / averageTrackRadius) * delta;
 
           const activeOpponents = raceMode === "grand-prix" ? opponents : [];
           for (const opponent of activeOpponents) {
@@ -1822,11 +2064,12 @@
 
         function render(now) {
           const current = trackPoint(player.progress, player.lane);
-          const forward = current.tangent;
+          current.yaw += player.heading;
+          const forward = [Math.sin(current.yaw), 0, Math.cos(current.yaw)];
           const camera = [
-            current.x - forward[0] * 13,
-            5.8 + current.y,
-            current.z - forward[2] * 13,
+            current.x - forward[0] * 9.5,
+            4.8 + current.y,
+            current.z - forward[2] * 9.5,
           ];
           const target = [
             current.x + forward[0] * 22,
@@ -1978,6 +2221,7 @@
         resizeCanvas();
         drawTrackMap();
         updateHud();
+        loadPublicAssetCar();
         requestAnimationFrame((now) => {
           lastFrame = now;
           frame(now);
