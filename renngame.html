@@ -9,7 +9,7 @@
       content="Ein 3D-Arcade-Rennspiel für Touch, Tastatur und Controller."
     />
     <link rel="icon" href="data:," />
-    <title>Turbo-Rennstrecke 3D | Meine Spiele</title>
+    <title>Formel-GP 3D | Meine Spiele</title>
     <style>
       :root {
         color-scheme: dark;
@@ -152,7 +152,7 @@
       }
 
       .dialog {
-        width: min(100%, 480px);
+        width: min(100%, 760px);
         padding: clamp(18px, 4vw, 32px);
         border: 1px solid #53677f;
         border-radius: 20px;
@@ -170,6 +170,65 @@
         margin: 8px 0;
         color: #dbeafe;
         line-height: 1.55;
+      }
+
+      .menu-options {
+        display: grid;
+        gap: 16px;
+        margin: 18px 0 12px;
+        text-align: left;
+      }
+
+      .menu-options[hidden] {
+        display: none;
+      }
+
+      .choice-section h3 {
+        margin: 0 0 8px;
+        color: #cfdae8;
+        font-size: 0.78rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .choice-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .choice-card {
+        display: grid;
+        gap: 6px;
+        min-height: 84px;
+        padding: 12px 14px;
+        border: 1px solid #485b71;
+        border-radius: 12px;
+        color: #f8fafc;
+        background: #202d40;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .choice-card strong {
+        color: white;
+        font-size: 1rem;
+      }
+
+      .choice-card span {
+        color: #b6c4d6;
+        font-size: 0.84rem;
+        line-height: 1.4;
+      }
+
+      .choice-card[aria-pressed="true"] {
+        border-color: var(--lime);
+        background: #283b36;
+        box-shadow: inset 0 0 0 1px var(--lime);
+      }
+
+      .choice-card[aria-pressed="true"] strong {
+        color: var(--lime);
       }
 
       .primary,
@@ -351,7 +410,24 @@
         }
 
         canvas {
-          height: 54svh;
+          height: 68svh;
+        }
+
+        .choice-grid {
+          gap: 7px;
+        }
+
+        .choice-card {
+          min-height: 76px;
+          padding: 10px;
+        }
+
+        .choice-card strong {
+          font-size: 0.9rem;
+        }
+
+        .choice-card span {
+          font-size: 0.76rem;
         }
 
         .touch-controls {
@@ -404,9 +480,9 @@
     <main class="racer" id="racer">
       <header class="topbar">
         <a href="index.html">← Spiele</a>
-        <h1>TURBO-RENNSTRECKE 3D</h1>
+        <h1>FORMEL-GP 3D</h1>
         <div class="actions">
-          <button id="pause" class="secondary" type="button">Pause</button>
+          <button id="pause" class="secondary" type="button">Menü</button>
           <button id="fullscreen" class="secondary" type="button">Vollbild</button>
         </div>
       </header>
@@ -432,22 +508,56 @@
           <span class="hud-label">Turbo</span>
           <span id="boost" class="hud-value">100%</span>
         </div>
+        <div class="hud-item">
+          <span class="hud-label">Bestzeit</span>
+          <span id="best-time" class="hud-value">--:--.-</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Strecke</span>
+          <span id="track-name" class="hud-value">Küsten-GP</span>
+        </div>
       </section>
 
       <section class="track-frame" aria-label="3D-Rennstrecke">
         <canvas id="race-canvas" aria-label="3D-Rennstrecke"></canvas>
         <div id="overlay" class="overlay">
           <div class="dialog">
-            <h2 id="overlay-title">Startklar?</h2>
+            <h2 id="overlay-title">Rennzentrale</h2>
             <p id="overlay-copy">
-              Fahre drei Runden, überhole die Konkurrenz und bleib auf der
-              Strecke.
+              Wähle einen Modus und eine Strecke. Der Motor bleibt stumm.
             </p>
-            <p>
-              Steuerung: A/D oder Pfeile. Gas: W / ↑. Bremse: S / ↓. Turbo:
-              Leertaste.
+            <div id="menu-options" class="menu-options">
+              <section class="choice-section" aria-labelledby="mode-title">
+                <h3 id="mode-title">Modus wählen</h3>
+                <div class="choice-grid">
+                  <button class="choice-card" data-mode="grand-prix" type="button" aria-pressed="true">
+                    <strong>Grand Prix</strong>
+                    <span>Drei Runden gegen vier andere Autos.</span>
+                  </button>
+                  <button class="choice-card" data-mode="time-trial" type="button" aria-pressed="false">
+                    <strong>Zeitfahren</strong>
+                    <span>Eine Runde allein. Schlage deine eigene Bestzeit.</span>
+                  </button>
+                </div>
+              </section>
+              <section class="choice-section" aria-labelledby="track-title">
+                <h3 id="track-title">Strecke wählen</h3>
+                <div class="choice-grid">
+                  <button class="choice-card" data-track="coast" type="button" aria-pressed="true">
+                    <strong>Küsten-GP</strong>
+                    <span>Schnelle Kurven entlang einer sonnigen Küste.</span>
+                  </button>
+                  <button class="choice-card" data-track="desert" type="button" aria-pressed="false">
+                    <strong>Wüsten-GP</strong>
+                    <span>Enge Kehren und lange Geraden durch die Wüste.</span>
+                  </button>
+                </div>
+              </section>
+            </div>
+            <p class="controls-hint">
+              Lenken: A/D oder ←/→ · Gas: W oder ↑ · Bremse: S oder ↓ · Turbo: Leertaste.
+              Touch-Tasten und Controller werden ebenfalls unterstützt.
             </p>
-            <p>Tablet: Touch-Tasten. Controller: linker Stick, R2/L2 und A.</p>
             <button id="start" class="primary" type="button">Rennen starten</button>
           </div>
         </div>
@@ -479,16 +589,21 @@
         const overlay = document.querySelector("#overlay");
         const overlayTitle = document.querySelector("#overlay-title");
         const overlayCopy = document.querySelector("#overlay-copy");
+        const menuOptions = document.querySelector("#menu-options");
         const startButton = document.querySelector("#start");
         const pauseButton = document.querySelector("#pause");
         const fullscreenButton = document.querySelector("#fullscreen");
         const controllerStatus = document.querySelector("#controller-status");
+        const modeCards = [...document.querySelectorAll("[data-mode]")];
+        const trackCards = [...document.querySelectorAll("[data-track]")];
         const ui = {
           speed: document.querySelector("#speed"),
           lap: document.querySelector("#lap"),
           position: document.querySelector("#position"),
           time: document.querySelector("#time"),
           boost: document.querySelector("#boost"),
+          bestTime: document.querySelector("#best-time"),
+          trackName: document.querySelector("#track-name"),
         };
 
         if (!gl) {
@@ -560,16 +675,47 @@
         const worldBuffer = gl.createBuffer();
         const dynamicBuffer = gl.createBuffer();
         const gameLength = Math.PI * 2;
-        const startAngle = -Math.PI / 2;
-        const radiusX = 68;
-        const radiusZ = 100;
+        const trackSettings = {
+          coast: {
+            label: "Küsten-GP",
+            environment: "coast",
+            ground: [0.66, 0.52, 0.34],
+            foliage: [0.16, 0.42, 0.28],
+            distant: [0.29, 0.48, 0.56],
+            points: [
+              [-95, -45], [-88, -82], [-50, -95], [20, -94], [74, -86],
+              [96, -62], [97, -35], [79, -15], [102, 2], [96, 25],
+              [72, 38], [74, 68], [48, 84], [18, 82], [2, 60],
+              [-25, 68], [-54, 62], [-84, 45], [-94, 16], [-68, -4], [-98, -23],
+            ],
+          },
+          desert: {
+            label: "Wüsten-GP",
+            environment: "desert",
+            ground: [0.68, 0.5, 0.29],
+            foliage: [0.23, 0.43, 0.22],
+            distant: [0.56, 0.35, 0.22],
+            points: [
+              [-90, -45], [-88, -78], [-62, -90], [-20, -88], [10, -74],
+              [50, -92], [78, -82], [94, -55], [84, -30], [65, -18],
+              [95, -4], [88, 24], [63, 39], [70, 66], [46, 84],
+              [12, 76], [-8, 50], [-42, 58], [-72, 46], [-90, 20],
+              [-66, -4], [-96, -22],
+            ],
+          },
+        };
+        let selectedTrack = "coast";
+        let raceMode = "grand-prix";
+        let averageTrackRadius = 84;
         const roadHalfWidth = 10;
         const trackSegments = 192;
-        const lapsToWin = 3;
-        const averageTrackRadius = 84;
+        let lapsToWin = 3;
         const keys = new Set();
         const touch = { left: false, right: false, gas: false, brake: false, boost: false };
         const player = { progress: 0, lane: 0, speed: 0, boost: 100 };
+        let bestLapTime = null;
+        let lastCompletedLap = 0;
+        let lapStartedAt = 0;
         const opponents = [
           { progress: -8, lane: -4.8, speed: 43.5, color: [0.18, 0.54, 0.96] },
           { progress: -15, lane: 4.8, speed: 46.5, color: [0.98, 0.69, 0.15] },
@@ -662,11 +808,33 @@
           addTriangle(mesh, a, c, d, color);
         }
 
+        function sampleTrackCenter(progress) {
+          const points = trackSettings[selectedTrack].points;
+          const wrapped = ((progress / gameLength) % 1 + 1) % 1;
+          const scaled = wrapped * points.length;
+          const index = Math.floor(scaled);
+          const t = scaled - index;
+          const t2 = t * t;
+          const t3 = t2 * t;
+          const p0 = points[(index - 1 + points.length) % points.length];
+          const p1 = points[index];
+          const p2 = points[(index + 1) % points.length];
+          const p3 = points[(index + 2) % points.length];
+          return [0, 1].map((axis) => (
+            0.5 * (
+              2 * p1[axis] +
+              (-p0[axis] + p2[axis]) * t +
+              (2 * p0[axis] - 5 * p1[axis] + 4 * p2[axis] - p3[axis]) * t2 +
+              (-p0[axis] + 3 * p1[axis] - 3 * p2[axis] + p3[axis]) * t3
+            )
+          ));
+        }
+
         function trackPoint(progress, lane = 0) {
-          const angle = startAngle + progress;
-          const x = radiusX * Math.cos(angle);
-          const z = radiusZ * Math.sin(angle);
-          const tangent = normalize([-radiusX * Math.sin(angle), 0, radiusZ * Math.cos(angle)]);
+          const [x, z] = sampleTrackCenter(progress);
+          const ahead = sampleTrackCenter(progress + 0.001);
+          const behind = sampleTrackCenter(progress - 0.001);
+          const tangent = normalize([ahead[0] - behind[0], 0, ahead[1] - behind[1]]);
           const right = [tangent[2], 0, -tangent[0]];
           return {
             x: x + right[0] * lane,
@@ -675,6 +843,18 @@
             tangent,
             yaw: Math.atan2(tangent[0], tangent[2]),
           };
+        }
+
+        function measureTrackRadius() {
+          let length = 0;
+          let previous = sampleTrackCenter(0);
+          const samples = 400;
+          for (let index = 1; index <= samples; index += 1) {
+            const current = sampleTrackCenter((index / samples) * gameLength);
+            length += Math.hypot(current[0] - previous[0], current[1] - previous[1]);
+            previous = current;
+          }
+          return length / gameLength;
         }
 
         function pointAt(point, x, y, z, yaw) {
@@ -715,16 +895,63 @@
           }
         }
 
+        function addSphere(mesh, center, radius, color, rings = 6, segments = 10) {
+          for (let ring = 0; ring < rings; ring += 1) {
+            const phi1 = (ring / rings) * Math.PI;
+            const phi2 = ((ring + 1) / rings) * Math.PI;
+            for (let segment = 0; segment < segments; segment += 1) {
+              const theta1 = (segment / segments) * Math.PI * 2;
+              const theta2 = ((segment + 1) / segments) * Math.PI * 2;
+              const point = (phi, theta) => [
+                center[0] + Math.sin(phi) * Math.cos(theta) * radius,
+                center[1] + Math.cos(phi) * radius,
+                center[2] + Math.sin(phi) * Math.sin(theta) * radius,
+              ];
+              addQuad(
+                mesh,
+                point(phi1, theta1),
+                point(phi2, theta1),
+                point(phi2, theta2),
+                point(phi1, theta2),
+                color,
+              );
+            }
+          }
+        }
+
+        function addWheel(mesh, center, radius, width, yaw) {
+          const segments = 14;
+          const point = (side, angle, ringRadius = radius) =>
+            pointAt(center, side * width / 2, Math.cos(angle) * ringRadius, Math.sin(angle) * ringRadius, yaw);
+
+          for (let segment = 0; segment < segments; segment += 1) {
+            const a = (segment / segments) * Math.PI * 2;
+            const b = ((segment + 1) / segments) * Math.PI * 2;
+            addQuad(mesh, point(-1, a), point(1, a), point(1, b), point(-1, b), [0.035, 0.04, 0.05]);
+            for (const side of [-1, 1]) {
+              const hub = point(side, 0, 0);
+              addTriangle(mesh, hub, point(side, a, 0.25), point(side, b, 0.25), [0.48, 0.53, 0.58]);
+            }
+          }
+        }
+
         function buildWorld() {
           const mesh = createMesh();
+          const scenery = trackSettings[selectedTrack];
           addQuad(
             mesh,
             [-260, -1, -260],
             [260, -1, -260],
             [260, -1, 260],
             [-260, -1, 260],
-            [0.17, 0.36, 0.22],
+            scenery.ground,
           );
+
+          if (scenery.environment === "coast") {
+            const sea = [0.11, 0.48, 0.62];
+            addQuad(mesh, [-260, -0.94, -260], [-126, -0.94, -260], [-126, -0.94, 260], [-260, -0.94, 260], sea);
+            addQuad(mesh, [126, -0.94, -260], [260, -0.94, -260], [260, -0.94, 260], [126, -0.94, 260], sea);
+          }
 
           for (let segment = 0; segment < trackSegments; segment += 1) {
             const current = (segment / trackSegments) * gameLength;
@@ -788,21 +1015,36 @@
             }
           }
 
-          for (let index = 0; index < 56; index += 1) {
-            const progress = (index / 56) * gameLength;
+          const treeCount = scenery.environment === "coast" ? 42 : 34;
+          for (let index = 0; index < treeCount; index += 1) {
+            const progress = (index / treeCount) * gameLength;
             for (const side of [-1, 1]) {
-              const point = trackPoint(progress, side * (15 + (index % 3) * 2.3));
-              addBox(mesh, [point.x, 1.1, point.z], [0.55, 2.2, 0.55], [0.36, 0.22, 0.12], point.yaw);
-              const leafColor = index % 4 === 0 ? [0.16, 0.42, 0.22] : [0.2, 0.49, 0.24];
-              addCone(mesh, point.x, 2.1, point.z, 2.2 + (index % 3) * 0.35, 5.3, leafColor, 7);
-              addCone(mesh, point.x, 5.1, point.z, 1.6, 4.5, [0.26, 0.55, 0.27], 7);
+              const point = trackPoint(progress, side * (scenery.environment === "coast" ? 18 + (index % 3) * 2.8 : 15 + (index % 3) * 2.5));
+              if (scenery.environment === "coast") {
+                addBox(mesh, [point.x, 3.2, point.z], [0.42, 6.4, 0.42], [0.48, 0.31, 0.16], point.yaw);
+                for (let leaf = 0; leaf < 4; leaf += 1) {
+                  addBox(
+                    mesh,
+                    { x: point.x, y: 6.3, z: point.z },
+                    [0.32, 0.24, 4.4],
+                    leaf % 2 ? [0.18, 0.48, 0.3] : scenery.foliage,
+                    point.yaw + leaf * (Math.PI / 4),
+                  );
+                }
+              } else {
+                addBox(mesh, [point.x, 1.7, point.z], [0.8, 3.4, 0.8], scenery.foliage, point.yaw);
+                for (const branchSide of [-1, 1]) {
+                  const branch = pointAt({ x: point.x, y: 1.1, z: point.z }, branchSide * 0.7, 0.15, 0, point.yaw);
+                  addBox(mesh, { x: branch[0], y: branch[1], z: branch[2] }, [0.48, 0.38, 0.55], scenery.foliage, point.yaw);
+                }
+              }
             }
           }
 
           for (let index = 0; index < 15; index += 1) {
             const x = -155 + index * 23;
             const z = index % 2 ? -160 : 158;
-            addCone(mesh, x, -1, z, 15 + (index % 3) * 4, 22 + (index % 4) * 7, [0.25, 0.36, 0.44], 7);
+            addCone(mesh, x, -1, z, 15 + (index % 3) * 4, 22 + (index % 4) * 7, scenery.distant, 7);
           }
 
           return new Float32Array(mesh);
@@ -812,27 +1054,87 @@
           const point = trackPoint(car.progress, car.lane);
           const baseY = 0.1 + (isPlayer ? Math.sin(raceTime * 18) * 0.035 : 0);
           const center = { x: point.x, y: baseY, z: point.z };
-          addBox(mesh, center, [2.05, 0.68, 4.2], color, point.yaw);
-          addBox(mesh, { x: point.x, y: baseY + 0.6, z: point.z }, [1.45, 0.64, 1.95], [0.1, 0.17, 0.23], point.yaw);
-          addBox(mesh, { x: point.x, y: baseY + 0.94, z: point.z - 0.07 }, [1.15, 0.08, 1.45], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.32, z: point.z - 0.1 }, [1.08, 0.42, 3.65], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.42, z: point.z + 0.82 }, [0.68, 0.25, 2.05], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.39, z: point.z + 1.98 }, [0.31, 0.17, 1.2], color, point.yaw);
 
           for (const side of [-1, 1]) {
+            const sidePod = pointAt(center, side * 0.68, 0.36, -0.22, point.yaw);
+            addBox(mesh, { x: sidePod[0], y: sidePod[1], z: sidePod[2] }, [0.62, 0.42, 1.42], color, point.yaw);
+
             for (const frontBack of [-1, 1]) {
-              const wheel = pointAt(center, side * 1.02, 0.04, frontBack * 1.27, point.yaw);
-              addBox(mesh, { x: wheel[0], y: wheel[1], z: wheel[2] }, [0.38, 0.58, 0.78], [0.035, 0.04, 0.05], point.yaw);
+              const wheel = pointAt(center, side * 1.25, 0.43, frontBack * 1.43, point.yaw);
+              addWheel(mesh, { x: wheel[0], y: wheel[1], z: wheel[2] }, 0.43, 0.42, point.yaw);
+              const suspension = pointAt(center, side * 0.92, 0.48, frontBack * 1.4, point.yaw);
+              addBox(mesh, { x: suspension[0], y: suspension[1], z: suspension[2] }, [0.1, 0.1, 1.05], [0.12, 0.14, 0.16], point.yaw);
             }
+
+            const haloLeg = pointAt(center, side * 0.48, 0.91, -0.02, point.yaw);
+            addBox(mesh, { x: haloLeg[0], y: haloLeg[1], z: haloLeg[2] }, [0.1, 0.55, 0.1], [0.1, 0.11, 0.12], point.yaw);
+            const wingEnd = pointAt(center, side * 1.72, 0.2, 2.02, point.yaw);
+            addBox(mesh, { x: wingEnd[0], y: wingEnd[1], z: wingEnd[2] }, [0.13, 0.36, 0.55], color, point.yaw);
           }
 
-          const headlightColor = [1, 0.91, 0.63];
-          for (const side of [-1, 1]) {
-            const light = pointAt(center, side * 0.7, 0.13, 2.13, point.yaw);
-            addBox(mesh, { x: light[0], y: light[1], z: light[2] }, [0.34, 0.18, 0.08], headlightColor, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.2, z: point.z + 2.24 }, [3.55, 0.17, 0.62], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.82, z: point.z - 1.96 }, [0.18, 0.76, 0.18], [0.13, 0.14, 0.16], point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 1.2, z: point.z - 2.04 }, [2.55, 0.15, 0.4], color, point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 0.53, z: point.z - 0.42 }, [0.88, 0.1, 0.95], [0.04, 0.08, 0.1], point.yaw);
+          addSphere(
+            mesh,
+            pointAt(center, 0, 1.0, -0.25, point.yaw),
+            0.28,
+            isPlayer ? [0.98, 0.82, 0.24] : [0.85, 0.88, 0.91],
+          );
+          addBox(mesh, { x: point.x, y: baseY + 1.27, z: point.z - 0.06 }, [1.08, 0.08, 0.12], [0.14, 0.16, 0.18], point.yaw);
+          addBox(mesh, { x: point.x, y: baseY + 1.0, z: point.z - 0.24 }, [0.64, 0.09, 0.09], [0.13, 0.15, 0.17], point.yaw);
+
+          if (isPlayer) {
+            for (const side of [-1, 1]) {
+              const stripe = pointAt(center, side * 0.19, 0.56, 1.05, point.yaw);
+              addBox(mesh, { x: stripe[0], y: stripe[1], z: stripe[2] }, [0.09, 0.025, 1.6], [0.96, 0.89, 0.7], point.yaw);
+            }
           }
         }
 
-        const worldVertices = buildWorld();
+        let worldVertices = buildWorld();
+        averageTrackRadius = measureTrackRadius();
         gl.bindBuffer(gl.ARRAY_BUFFER, worldBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, worldVertices, gl.STATIC_DRAW);
+
+        function loadBestLap(track = selectedTrack) {
+          try {
+            const value = Number(localStorage.getItem(`turbo-race-best-${track}`));
+            return Number.isFinite(value) && value > 0 ? value : null;
+          } catch (error) {
+            controllerStatus.textContent = `Bestzeit kann nicht gespeichert werden: ${error.message}`;
+            return null;
+          }
+        }
+
+        function saveBestLap(time) {
+          if (bestLapTime !== null && time >= bestLapTime) return;
+          bestLapTime = time;
+          try {
+            localStorage.setItem(`turbo-race-best-${selectedTrack}`, String(time));
+          } catch (error) {
+            controllerStatus.textContent = `Bestzeit kann nicht gespeichert werden: ${error.message}`;
+          }
+        }
+
+        function selectTrack(track) {
+          if (!trackSettings[track]) return;
+          selectedTrack = track;
+          trackCards.forEach((card) => {
+            card.setAttribute("aria-pressed", String(card.dataset.track === track));
+          });
+          ui.trackName.textContent = trackSettings[track].label;
+          bestLapTime = loadBestLap();
+          averageTrackRadius = measureTrackRadius();
+          worldVertices = buildWorld();
+          gl.bindBuffer(gl.ARRAY_BUFFER, worldBuffer);
+          gl.bufferData(gl.ARRAY_BUFFER, worldVertices, gl.STATIC_DRAW);
+          updateHud();
+        }
 
         function bindMeshBuffer(buffer, vertices, usage) {
           gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -861,19 +1163,24 @@
           return `${String(minutes).padStart(2, "0")}:${remaining.toFixed(1).padStart(4, "0")}`;
         }
 
-        function setOverlay(title, copy, buttonText) {
+        function setOverlay(title, copy, buttonText, showMenu = false) {
           overlayTitle.textContent = title;
           overlayCopy.textContent = copy;
           startButton.textContent = buttonText;
+          menuOptions.hidden = !showMenu;
           overlay.hidden = false;
         }
 
         function startRace() {
+          lapsToWin = raceMode === "grand-prix" ? 3 : 1;
           player.progress = 0;
           player.lane = 0;
           player.speed = 0;
           player.boost = 100;
           raceTime = 0;
+          lastCompletedLap = 0;
+          lapStartedAt = 0;
+          bestLapTime = loadBestLap();
           opponents.forEach((opponent, index) => {
             opponent.progress = -(index + 1) * 0.085;
             opponent.lane = [-4.8, 4.8, -1.6, 1.8][index];
@@ -916,16 +1223,19 @@
         }
 
         function racePosition() {
-          const racers = [player, ...opponents].slice().sort((a, b) => b.progress - a.progress);
+          const field = raceMode === "grand-prix" ? opponents : [];
+          const racers = [player, ...field].slice().sort((a, b) => b.progress - a.progress);
           return racers.indexOf(player) + 1;
         }
 
         function updateHud() {
           ui.speed.textContent = `${Math.round(player.speed * 3.6)} km/h`;
           ui.lap.textContent = `${Math.min(lapsToWin, Math.floor(player.progress / gameLength) + 1)} / ${lapsToWin}`;
-          ui.position.textContent = `${racePosition()} / ${opponents.length + 1}`;
+          ui.position.textContent = `${racePosition()} / ${raceMode === "grand-prix" ? opponents.length + 1 : 1}`;
           ui.time.textContent = formatTime(raceTime);
           ui.boost.textContent = `${Math.round(player.boost)}%`;
+          ui.bestTime.textContent = bestLapTime === null ? "--:--.-" : formatTime(bestLapTime);
+          ui.trackName.textContent = trackSettings[selectedTrack].label;
         }
 
         function update(delta, gamepad) {
@@ -959,7 +1269,8 @@
           }
           player.progress += (player.speed / averageTrackRadius) * delta;
 
-          for (const opponent of opponents) {
+          const activeOpponents = raceMode === "grand-prix" ? opponents : [];
+          for (const opponent of activeOpponents) {
             opponent.progress += (opponent.speed / averageTrackRadius) * delta;
             const playerPosition = trackPoint(player.progress, player.lane);
             const opponentPosition = trackPoint(opponent.progress, opponent.lane);
@@ -976,14 +1287,25 @@
             }
           }
 
+          const completedLaps = Math.floor(player.progress / gameLength);
+          if (completedLaps > lastCompletedLap) {
+            lastCompletedLap = completedLaps;
+            saveBestLap(raceTime - lapStartedAt);
+            lapStartedAt = raceTime;
+          }
+
           if (player.progress >= lapsToWin * gameLength) {
             player.progress = lapsToWin * gameLength;
             phase = "finished";
+            pauseButton.textContent = "Menü";
             const place = racePosition();
             setOverlay(
-              place === 1 ? "Sieg!" : "Ziel erreicht!",
-              `Du bist auf Platz ${place} ins Ziel gefahren. Deine Zeit: ${formatTime(raceTime)}.`,
-              "Nochmal fahren",
+              raceMode === "time-trial" ? "Runde geschafft!" : place === 1 ? "Sieg!" : "Ziel erreicht!",
+              raceMode === "time-trial"
+                ? `Deine Zeit: ${formatTime(raceTime)}. Deine Bestzeit ist ${formatTime(bestLapTime)}.`
+                : `Du bist auf Platz ${place} ins Ziel gefahren. Deine Zeit: ${formatTime(raceTime)}.`,
+              "Neues Rennen wählen",
+              true,
             );
           }
           updateHud();
@@ -993,17 +1315,17 @@
           const current = trackPoint(player.progress, player.lane);
           const forward = current.tangent;
           const camera = [
-            current.x - forward[0] * 15,
-            7 + current.y,
-            current.z - forward[2] * 15,
+            current.x - forward[0] * 11,
+            5.2 + current.y,
+            current.z - forward[2] * 11,
           ];
           const target = [
-            current.x + forward[0] * 17,
+            current.x + forward[0] * 15,
             1.1,
-            current.z + forward[2] * 17,
+            current.z + forward[2] * 15,
           ];
           const projection = perspective(
-            Math.PI / 3.15,
+            Math.PI / 3.55,
             viewportWidth / viewportHeight,
             0.1,
             500,
@@ -1015,8 +1337,10 @@
           gl.drawArrays(gl.TRIANGLES, 0, worldVertices.length / 6);
 
           const cars = createMesh();
-          opponents.forEach((opponent) => addCar(cars, opponent, opponent.color));
-          addCar(cars, player, [0.9, 0.12, 0.16], true);
+          if (raceMode === "grand-prix") {
+            opponents.forEach((opponent) => addCar(cars, opponent, opponent.color));
+          }
+          addCar(cars, player, [0.88, 0.08, 0.08], true);
           bindMeshBuffer(dynamicBuffer, new Float32Array(cars), gl.DYNAMIC_DRAW);
           gl.drawArrays(gl.TRIANGLES, 0, cars.length / 6);
         }
@@ -1062,6 +1386,19 @@
         }
 
         document.querySelectorAll("[data-control]").forEach(setTouchControl);
+        modeCards.forEach((card) => {
+          card.addEventListener("click", () => {
+            raceMode = card.dataset.mode;
+            modeCards.forEach((choice) => {
+              choice.setAttribute("aria-pressed", String(choice === card));
+            });
+            lapsToWin = raceMode === "grand-prix" ? 3 : 1;
+            updateHud();
+          });
+        });
+        trackCards.forEach((card) => {
+          card.addEventListener("click", () => selectTrack(card.dataset.track));
+        });
         startButton.addEventListener("click", () => {
           if (phase === "paused") {
             phase = "running";
@@ -1073,8 +1410,14 @@
         });
         pauseButton.addEventListener("click", () => {
           if (phase === "running" || phase === "paused") pauseRace();
-          else if (phase === "ready") {
-            setOverlay("Noch kein Rennen", "Starte zuerst ein Rennen.", "Rennen starten");
+          else {
+            phase = "ready";
+            setOverlay(
+              "Rennzentrale",
+              "Wähle einen Modus und eine Strecke. Der Motor bleibt stumm.",
+              "Rennen starten",
+              true,
+            );
           }
         });
 
@@ -1117,6 +1460,7 @@
           resizeCanvas();
         });
         window.addEventListener("resize", resizeCanvas);
+        bestLapTime = loadBestLap();
         resizeCanvas();
         updateHud();
         requestAnimationFrame((now) => {
