@@ -1,1 +1,1 @@
-https://faxkks.github.io/Website/zombie.html
+https://faxkks.github.io/Website/Index.html
